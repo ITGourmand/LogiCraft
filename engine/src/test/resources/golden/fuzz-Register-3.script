@@ -1,0 +1,62 @@
+propagate
+print
+set 1000 p1
+propagate
+print
+set 1000 p1
+set 0 p3
+set 0 p4
+propagate
+print
+set 01x1 p1
+set 1 p2
+set 1 p3
+set x p4
+propagate
+print
+set 0 p2
+set 0 p4
+propagate
+print
+set 0 p2
+set 0 p3
+set x p4
+propagate
+print
+set 1000 p1
+set 1 p4
+propagate
+print
+set 0100 p1
+set 1 p3
+set x p4
+propagate
+print
+set 1111 p1
+set 1 p2
+set 1 p3
+set 1 p4
+propagate
+print
+set 1011 p1
+set 1 p2
+set 0 p3
+set 0 p4
+propagate
+print
+set 1011 p1
+set 0 p2
+set 0 p3
+set 0 p4
+propagate
+print
+set 1010 p1
+set 1 p2
+set x p4
+propagate
+print
+set 0011 p1
+set 0 p2
+set 0 p3
+propagate
+print

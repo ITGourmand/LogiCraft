@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<project source="2.7.2" version="1.0">
+  <lib desc="#Wiring" name="0"/>
+  <lib desc="#Gates" name="1"/>
+  <lib desc="#Plexers" name="2"/>
+  <lib desc="#Arithmetic" name="3"/>
+  <lib desc="#Memory" name="4"/>
+  <main name="main"/>
+  <circuit name="main">
+    <comp lib="1" loc="(400,400)" name="XOR Gate">
+      <a name="facing" val="west"/>
+      <a name="width" val="6"/>
+      <a name="size" val="70"/>
+      <a name="inputs" val="6"/>
+      <a name="out" val="0Z"/>
+      <a name="negate0" val="false"/>
+      <a name="negate1" val="true"/>
+      <a name="negate2" val="true"/>
+      <a name="negate3" val="false"/>
+      <a name="negate4" val="true"/>
+      <a name="negate5" val="true"/>
+    </comp>
+    <wire from="(400,400)" to="(400,1000)"/>
+    <wire from="(400,1000)" to="(1000,1000)"/>
+    <comp lib="0" loc="(1000,1000)" name="Pin">
+      <a name="output" val="true"/>
+      <a name="width" val="6"/>
+      <a name="tristate" val="false"/>
+      <a name="label" val="p0"/>
+    </comp>
+    <wire from="(480,370)" to="(480,1020)"/>
+    <wire from="(480,1020)" to="(1020,1020)"/>
+    <comp lib="0" loc="(1020,1020)" name="Pin">
+      <a name="width" val="6"/>
+      <a name="label" val="p1"/>
+    </comp>
+    <comp lib="0" loc="(490,390)" name="Pin">
+      <a name="width" val="6"/>
+      <a name="label" val="p2"/>
+    </comp>
+    <wire from="(480,410)" to="(480,1060)"/>
+    <wire from="(480,1060)" to="(1060,1060)"/>
+    <comp lib="0" loc="(1060,1060)" name="Pin">
+      <a name="width" val="6"/>
+      <a name="label" val="p3"/>
+    </comp>
+    <wire from="(490,420)" to="(490,1080)"/>
+    <wire from="(490,1080)" to="(1080,1080)"/>
+    <comp lib="0" loc="(1080,1080)" name="Pin">
+      <a name="width" val="6"/>
+      <a name="label" val="p4"/>
+    </comp>
+  </circuit>
+</project>

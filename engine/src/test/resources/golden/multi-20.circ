@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<project source="2.7.2" version="1.0">
+  <lib desc="#Wiring" name="0"/>
+  <lib desc="#Gates" name="1"/>
+  <lib desc="#Plexers" name="2"/>
+  <lib desc="#Arithmetic" name="3"/>
+  <lib desc="#Memory" name="4"/>
+  <main name="main"/>
+  <circuit name="main">
+    <comp lib="3" loc="(200,200)" name="Divider">
+      <a name="width" val="2"/>
+    </comp>
+    <comp lib="0" loc="(160,190)" name="Tunnel">
+      <a name="width" val="2"/>
+      <a name="label" val="n2_2"/>
+    </comp>
+    <comp lib="0" loc="(160,210)" name="Tunnel">
+      <a name="width" val="2"/>
+      <a name="label" val="n2_1"/>
+    </comp>
+    <comp lib="0" loc="(200,200)" name="Tunnel">
+      <a name="width" val="2"/>
+      <a name="label" val="n2_2"/>
+    </comp>
+    <comp lib="0" loc="(180,220)" name="Tunnel">
+      <a name="width" val="2"/>
+      <a name="label" val="n2_2"/>
+    </comp>
+    <comp lib="3" loc="(500,200)" name="Negator">
+      <a name="width" val="4"/>
+    </comp>
+    <comp lib="0" loc="(460,200)" name="Tunnel">
+      <a name="width" val="4"/>
+      <a name="label" val="n4_1"/>
+    </comp>
+    <comp lib="0" loc="(500,200)" name="Tunnel">
+      <a name="width" val="4"/>
+      <a name="label" val="n4_0"/>
+    </comp>
+    <comp lib="1" loc="(800,200)" name="Buffer">
+      <a name="facing" val="north"/>
+      <a name="width" val="7"/>
+      <a name="out" val="0Z"/>
+    </comp>
+    <comp lib="0" loc="(800,220)" name="Tunnel">
+      <a name="width" val="7"/>
+      <a name="label" val="n7_2"/>
+    </comp>
+    <comp lib="1" loc="(1100,200)" name="XOR Gate">
+      <a name="facing" val="east"/>
+      <a name="width" val="3"/>
+      <a name="size" val="50"/>
+      <a name="inputs" val="2"/>
+      <a name="out" val="01"/>
+      <a name="xor" val="odd"/>
+      <a name="negate0" val="false"/>
+      <a name="negate1" val="true"/>
+    </comp>
+    <comp lib="0" loc="(1100,200)" name="Tunnel">
+      <a name="width" val="3"/>
+      <a name="label" val="n3_1"/>
+    </comp>
+    <comp lib="0" loc="(1040,180)" name="Tunnel">
+      <a name="width" val="3"/>
+      <a name="label" val="n3_2"/>
+    </comp>
+    <comp lib="0" loc="(1030,220)" name="Tunnel">
+      <a name="width" val="3"/>
+      <a name="label" val="n3_0"/>
+    </comp>
+    <comp lib="1" loc="(200,500)" name="XNOR Gate">
+      <a name="facing" val="north"/>
+      <a name="width" val="2"/>
+      <a name="size" val="70"/>
+      <a name="inputs" val="5"/>
+      <a name="out" val="0Z"/>
+      <a name="xor" val="odd"/>
+      <a name="negate0" val="false"/>
+      <a name="negate1" val="true"/>
+      <a name="negate2" val="true"/>
+      <a name="negate3" val="true"/>
+      <a name="negate4" val="false"/>
+    </comp>
+    <comp lib="0" loc="(200,500)" name="Tunnel">
+      <a name="width" val="2"/>
+      <a name="label" val="n2_0"/>
+    </comp>
+    <comp lib="0" loc="(180,590)" name="Tunnel">
+      <a name="width" val="2"/>
+      <a name="label" val="n2_2"/>
+    </comp>
+    <comp lib="0" loc="(190,600)" name="Tunnel">
+      <a name="width" val="2"/>
+      <a name="label" val="n2_2"/>
+    </comp>
+    <comp lib="0" loc="(200,600)" name="Tunnel">
+      <a name="width" val="2"/>
+      <a name="label" val="n2_0"/>
+    </comp>
+    <comp lib="0" loc="(210,600)" name="Tunnel">
+      <a name="width" val="2"/>
+      <a name="label" val="n2_1"/>
+    </comp>
+    <comp lib="0" loc="(220,590)" name="Tunnel">
+      <a name="width" val="2"/>
+      <a name="label" val="n2_1"/>
+    </comp>
+    <comp lib="0" loc="(2000,200)" name="Tunnel">
+      <a name="width" val="2"/>
+      <a name="label" val="n2_0"/>
+    </comp>
+    <comp lib="0" loc="(2000,200)" name="Pin">
+      <a name="output" val="true"/>
+      <a name="width" val="2"/>
+      <a name="label" val="o_n2_0"/>
+    </comp>
+    <comp lib="0" loc="(2000,240)" name="Tunnel">
+      <a name="width" val="2"/>
+      <a name="label" val="n2_1"/>
+    </comp>
+    <comp lib="0" loc="(2000,240)" name="Pin">
+      <a name="output" val="true"/>
+      <a name="width" val="2"/>
+      <a name="label" val="o_n2_1"/>
+    </comp>
+    <comp lib="0" loc="(2000,280)" name="Tunnel">
+      <a name="width" val="2"/>
+      <a name="label" val="n2_2"/>
+    </comp>
+    <comp lib="0" loc="(2000,280)" name="Pin">
+      <a name="output" val="true"/>
+      <a name="width" val="2"/>
+      <a name="label" val="o_n2_2"/>
+    </comp>
+    <comp lib="0" loc="(2400,320)" name="Tunnel">
+      <a name="width" val="2"/>
+      <a name="label" val="n2_2"/>
+    </comp>
+    <comp lib="0" loc="(2400,320)" name="Pin">
+      <a name="width" val="2"/>
+      <a name="label" val="i_n2_2"/>
+    </comp>
+    <comp lib="0" loc="(2000,360)" name="Tunnel">
+      <a name="width" val="3"/>
+      <a name="label" val="n3_0"/>
+    </comp>
+    <comp lib="0" loc="(2000,360)" name="Pin">
+      <a name="output" val="true"/>
+      <a name="width" val="3"/>
+      <a name="label" val="o_n3_0"/>
+    </comp>
+    <comp lib="0" loc="(2400,400)" name="Tunnel">
+      <a name="width" val="3"/>
+      <a name="label" val="n3_0"/>
+    </comp>
+    <comp lib="0" loc="(2400,400)" name="Pin">
+      <a name="width" val="3"/>
+      <a name="label" val="i_n3_0"/>
+    </comp>
+    <comp lib="0" loc="(2800,440)" name="Tunnel">
+      <a name="width" val="3"/>
+      <a name="label" val="n3_0"/>
+    </comp>
+    <comp lib="0" loc="(2800,440)" name="Pull Resistor">
+      <a name="pull" val="0"/>
+    </comp>
+    <comp lib="0" loc="(2000,480)" name="Tunnel">
+      <a name="width" val="3"/>
+      <a name="label" val="n3_1"/>
+    </comp>
+    <comp lib="0" loc="(2000,480)" name="Pin">
+      <a name="output" val="true"/>
+      <a name="width" val="3"/>
+      <a name="label" val="o_n3_1"/>
+    </comp>
+    <comp lib="0" loc="(2000,520)" name="Tunnel">
+      <a name="width" val="3"/>
+      <a name="label" val="n3_2"/>
+    </comp>
+    <comp lib="0" loc="(2000,520)" name="Pin">
+      <a name="output" val="true"/>
+      <a name="width" val="3"/>
+      <a name="label" val="o_n3_2"/>
+    </comp>
+    <comp lib="0" loc="(2000,560)" name="Tunnel">
+      <a name="width" val="4"/>
+      <a name="label" val="n4_0"/>
+    </comp>
+    <comp lib="0" loc="(2000,560)" name="Pin">
+      <a name="output" val="true"/>
+      <a name="width" val="4"/>
+      <a name="label" val="o_n4_0"/>
+    </comp>
+    <comp lib="0" loc="(2400,600)" name="Tunnel">
+      <a name="width" val="4"/>
+      <a name="label" val="n4_0"/>
+    </comp>
+    <comp lib="0" loc="(2400,600)" name="Pin">
+      <a name="width" val="4"/>
+      <a name="label" val="i_n4_0"/>
+    </comp>
+    <comp lib="0" loc="(2800,640)" name="Tunnel">
+      <a name="width" val="4"/>
+      <a name="label" val="n4_0"/>
+    </comp>
+    <comp lib="0" loc="(2800,640)" name="Pull Resistor">
+      <a name="pull" val="0"/>
+    </comp>
+    <comp lib="0" loc="(2000,680)" name="Tunnel">
+      <a name="width" val="4"/>
+      <a name="label" val="n4_1"/>
+    </comp>
+    <comp lib="0" loc="(2000,680)" name="Pin">
+      <a name="output" val="true"/>
+      <a name="width" val="4"/>
+      <a name="label" val="o_n4_1"/>
+    </comp>
+    <comp lib="0" loc="(2800,720)" name="Tunnel">
+      <a name="width" val="4"/>
+      <a name="label" val="n4_1"/>
+    </comp>
+    <comp lib="0" loc="(2800,720)" name="Pull Resistor">
+      <a name="pull" val="X"/>
+    </comp>
+    <comp lib="0" loc="(2000,760)" name="Tunnel">
+      <a name="width" val="7"/>
+      <a name="label" val="n7_2"/>
+    </comp>
+    <comp lib="0" loc="(2000,760)" name="Pin">
+      <a name="output" val="true"/>
+      <a name="width" val="7"/>
+      <a name="label" val="o_n7_2"/>
+    </comp>
+  </circuit>
+</project>

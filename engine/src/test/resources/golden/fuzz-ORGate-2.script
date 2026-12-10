@@ -1,0 +1,71 @@
+propagate
+print
+set 010 p0
+set 000 p2
+set 110 p3
+set 10x p4
+propagate
+print
+set 1x1 p0
+set 1x1 p3
+set 111 p4
+set 011 p5
+propagate
+print
+set 000 p1
+set 1x1 p2
+set 000 p4
+propagate
+print
+set 101 p1
+set 110 p2
+set 100 p3
+set 011 p5
+propagate
+print
+set 001 p0
+set 110 p1
+set 001 p2
+set 100 p3
+set 011 p4
+propagate
+print
+set 010 p0
+set 001 p2
+set 110 p3
+set 001 p5
+propagate
+print
+set 110 p1
+set 010 p2
+set 100 p3
+set 111 p5
+propagate
+print
+set 100 p2
+set 011 p3
+set 101 p5
+propagate
+print
+set 111 p0
+set 100 p2
+set 110 p5
+propagate
+print
+set 110 p0
+set 111 p2
+set 001 p4
+set 110 p5
+propagate
+print
+set 101 p1
+set 111 p3
+set x01 p5
+propagate
+print
+set 111 p0
+set 111 p1
+set 111 p4
+set 101 p5
+propagate
+print

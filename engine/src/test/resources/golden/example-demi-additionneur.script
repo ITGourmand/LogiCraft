@@ -1,0 +1,13 @@
+set 0 A
+set 0 B
+propagate
+print
+set 1 A
+propagate
+print
+set 1 B
+propagate
+print
+set 0 A
+propagate
+print

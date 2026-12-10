@@ -1,0 +1,67 @@
+propagate
+print
+set 00 i_n2_2
+set 100 i_n3_0
+propagate
+print
+set 000 i_n3_0
+propagate
+print
+set 111 i_n3_0
+propagate
+print
+set 10 i_n2_2
+set 000 i_n3_0
+set 1011 i_n4_0
+propagate
+print
+set 11 i_n2_2
+set x100 i_n4_0
+propagate
+print
+set 1x i_n2_2
+set 110 i_n3_0
+set 1010 i_n4_0
+propagate
+print
+set 01 i_n2_2
+set 1x1 i_n3_0
+set 000x i_n4_0
+propagate
+print
+set 11 i_n2_2
+set 000 i_n3_0
+set 0110 i_n4_0
+propagate
+print
+set 11 i_n2_2
+set 100 i_n3_0
+set 1000 i_n4_0
+propagate
+print
+set 11 i_n2_2
+set 100 i_n3_0
+set x011 i_n4_0
+propagate
+print
+set 11 i_n2_2
+set 0000 i_n4_0
+propagate
+print
+set 01 i_n2_2
+set 010 i_n3_0
+set 0001 i_n4_0
+propagate
+print
+set 11 i_n2_2
+set 011 i_n3_0
+set 0100 i_n4_0
+propagate
+print
+set 10 i_n2_2
+set 1110 i_n4_0
+propagate
+print
+set x00 i_n3_0
+propagate
+print

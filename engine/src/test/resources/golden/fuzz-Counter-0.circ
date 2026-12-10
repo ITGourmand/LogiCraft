@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<project source="2.7.2" version="1.0">
+  <lib desc="#Wiring" name="0"/>
+  <lib desc="#Gates" name="1"/>
+  <lib desc="#Plexers" name="2"/>
+  <lib desc="#Arithmetic" name="3"/>
+  <lib desc="#Memory" name="4"/>
+  <main name="main"/>
+  <circuit name="main">
+    <comp lib="4" loc="(400,400)" name="Counter">
+      <a name="width" val="3"/>
+      <a name="max" val="0x6"/>
+      <a name="trigger" val="falling"/>
+    </comp>
+    <wire from="(400,400)" to="(400,1000)"/>
+    <wire from="(400,1000)" to="(1000,1000)"/>
+    <comp lib="0" loc="(1000,1000)" name="Pin">
+      <a name="output" val="true"/>
+      <a name="width" val="3"/>
+      <a name="tristate" val="false"/>
+      <a name="label" val="p0"/>
+    </comp>
+    <wire from="(370,400)" to="(370,1020)"/>
+    <wire from="(370,1020)" to="(1020,1020)"/>
+    <comp lib="0" loc="(1020,1020)" name="Pin">
+      <a name="width" val="3"/>
+      <a name="label" val="p1"/>
+    </comp>
+    <wire from="(380,420)" to="(380,1040)"/>
+    <wire from="(380,1040)" to="(1040,1040)"/>
+    <comp lib="0" loc="(1040,1040)" name="Pin">
+      <a name="width" val="1"/>
+      <a name="label" val="p2"/>
+    </comp>
+    <comp lib="0" loc="(390,420)" name="Pin">
+      <a name="width" val="1"/>
+      <a name="tristate" val="false"/>
+      <a name="label" val="p3"/>
+    </comp>
+    <comp lib="0" loc="(370,390)" name="Pin">
+      <a name="width" val="1"/>
+      <a name="label" val="p4"/>
+    </comp>
+    <wire from="(370,410)" to="(370,1100)"/>
+    <wire from="(370,1100)" to="(1100,1100)"/>
+    <comp lib="0" loc="(1100,1100)" name="Pin">
+      <a name="width" val="1"/>
+      <a name="tristate" val="false"/>
+      <a name="label" val="p5"/>
+    </comp>
+    <wire from="(400,410)" to="(400,1120)"/>
+    <wire from="(400,1120)" to="(1120,1120)"/>
+    <comp lib="0" loc="(1120,1120)" name="Pin">
+      <a name="output" val="true"/>
+      <a name="width" val="1"/>
+      <a name="label" val="p6"/>
+    </comp>
+  </circuit>
+</project>

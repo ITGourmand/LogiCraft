@@ -1,0 +1,82 @@
+
+propagate
+print
+set 0 reset
+tick
+propagate
+print
+set x reset
+propagate
+print
+set 1 reset
+tick
+propagate
+print
+propagate
+print
+propagate
+print
+set 1 reset
+tick
+propagate
+print
+tick
+propagate
+print
+propagate
+print
+set 0 reset
+tick
+propagate
+print
+set 0 reset
+tick
+propagate
+print
+tick
+propagate
+print
+tick
+propagate
+print
+tick
+propagate
+print
+set 1 reset
+propagate
+print
+set 0 reset
+tick
+propagate
+print
+tick
+propagate
+print
+set x reset
+propagate
+print
+tick
+propagate
+print
+set 0 reset
+tick
+propagate
+print
+set 0 reset
+tick
+propagate
+print
+propagate
+print
+set 0 reset
+tick
+propagate
+print
+tick
+propagate
+print
+propagate
+print
+set 1 reset
+propagate
+print

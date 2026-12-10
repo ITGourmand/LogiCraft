@@ -1,0 +1,90 @@
+
+propagate
+print
+set 0 x
+set 1 y
+propagate
+print
+set 1 x
+set 0 y
+propagate
+print
+set 1 x
+set 0 y
+propagate
+print
+set 0 x
+set 0 y
+propagate
+print
+set 0 x
+set 0 y
+propagate
+print
+set 0 x
+set 0 y
+propagate
+print
+set 0 x
+propagate
+print
+set 1 x
+set 0 y
+propagate
+print
+propagate
+print
+set 0 x
+set 1 y
+propagate
+print
+propagate
+print
+set 0 x
+set 0 y
+propagate
+print
+set 0 x
+set 0 y
+propagate
+print
+set 1 x
+set 0 y
+propagate
+print
+set 0 x
+set 0 y
+propagate
+print
+set 0 y
+propagate
+print
+set 0 x
+propagate
+print
+set 0 y
+propagate
+print
+set 1 x
+set 0 y
+propagate
+print
+set 0 y
+propagate
+print
+set x x
+set 1 y
+propagate
+print
+set 1 y
+propagate
+print
+propagate
+print
+set 0 y
+propagate
+print
+set 1 x
+set 0 y
+propagate
+print

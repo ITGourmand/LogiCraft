@@ -1,0 +1,47 @@
+name: Build the mod jar
+description: Builds the jar of one loader for one Minecraft version, checks its metadata and uploads it as an artifact.
+inputs:
+  loader:
+    description: fabric, neoforge or forge
+    required: true
+  minecraft:
+    description: A Minecraft version with a file in versions/
+    required: true
+  artifact-name:
+    description: Name of the uploaded artifact
+    required: true
+  retention-days:
+    description: Days to keep the artifact (0 for the repository default)
+    default: "0"
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/java-toolchain
+    - name: Build the jar
+      shell: bash
+      env:
+        LOADER: ${{ inputs.loader }}
+        MINECRAFT: ${{ inputs.minecraft }}
+      run: ./gradlew ":$LOADER:build" -Pminecraft_version="$MINECRAFT"
+    - name: The jar carries its metadata, fully expanded
+      shell: bash
+      env:
+        LOADER: ${{ inputs.loader }}
+        MINECRAFT: ${{ inputs.minecraft }}
+      run: |
+        version=$(sed -n 's/^version=//p' gradle.properties)
+        jar="$LOADER/build/libs/logicraft-$LOADER-$MINECRAFT-$version.jar"
+        unzip -l "$jar"
+        metadata=$(unzip -p "$jar" fabric.mod.json META-INF/neoforge.mods.toml META-INF/mods.toml 2> /dev/null || true)
+        if [ -z "$metadata" ] || grep -q '\${' <<< "$metadata"; then
+          echo "::error::$jar has no mod metadata, or metadata with unexpanded properties"
+          exit 1
+        fi
+        mkdir -p "$RUNNER_TEMP/mod-jar"
+        cp "$jar" "$RUNNER_TEMP/mod-jar/"
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ runner.temp }}/mod-jar/*.jar
+        if-no-files-found: error
+        retention-days: ${{ inputs.retention-days }}

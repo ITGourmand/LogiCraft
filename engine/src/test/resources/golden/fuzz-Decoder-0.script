@@ -1,0 +1,33 @@
+propagate
+print
+set 101 p8
+propagate
+print
+set 100 p8
+propagate
+print
+set 000 p8
+propagate
+print
+set 111 p8
+propagate
+print
+set 010 p8
+propagate
+print
+propagate
+print
+propagate
+print
+propagate
+print
+propagate
+print
+set 001 p8
+propagate
+print
+set 101 p8
+propagate
+print
+propagate
+print

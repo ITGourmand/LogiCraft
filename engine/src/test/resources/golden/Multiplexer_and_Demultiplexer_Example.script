@@ -1,0 +1,159 @@
+
+propagate
+print
+set x Bit 1@240,190
+set 0 Bit 3@240,280
+set 1 Select2
+propagate
+print
+set 1 Bit 1@240,190
+set 1 Bit 2@240,230
+set 1 Bit 3@240,280
+set 0 Bit 4
+set 1 Select2
+propagate
+print
+set 0 Bit 1@240,190
+set 1 Bit 2@240,230
+set 1 Bit 3@240,280
+set 1 Bit 4
+set 1 Select1
+set 1 Select2
+propagate
+print
+set 1 Bit 3@240,280
+propagate
+print
+set 1 Bit 1@240,190
+set 0 Bit 2@240,230
+set 0 Bit 3@240,280
+set 0 Bit 4
+set 0 Select1
+set 1 Select2
+propagate
+print
+set 1 Bit 3@240,280
+set 1 Bit 4
+set 0 Select1
+propagate
+print
+set 1 Bit 1@240,190
+set 0 Bit 2@240,230
+set 1 Bit 3@240,280
+set 0 Bit 4
+set 1 Select1
+set x Select2
+propagate
+print
+set 1 Bit 1@240,190
+set 0 Bit 2@240,230
+set 1 Bit 3@240,280
+set 1 Bit 4
+set 1 Select1
+set 1 Select2
+propagate
+print
+set 0 Bit 1@240,190
+set 0 Bit 2@240,230
+set 1 Bit 3@240,280
+set 1 Select1
+set 1 Select2
+propagate
+print
+set 0 Bit 1@240,190
+set 1 Bit 2@240,230
+set 1 Bit 3@240,280
+set 0 Bit 4
+set 1 Select1
+set 1 Select2
+propagate
+print
+set 1 Bit 1@240,190
+set 1 Bit 2@240,230
+set 0 Bit 3@240,280
+propagate
+print
+set 1 Bit 2@240,230
+set 0 Bit 3@240,280
+set 0 Select1
+set 0 Select2
+propagate
+print
+set 0 Bit 1@240,190
+set 0 Bit 2@240,230
+set 0 Bit 3@240,280
+set 0 Bit 4
+set 0 Select2
+propagate
+print
+set 0 Bit 1@240,190
+set 1 Bit 2@240,230
+set 0 Bit 3@240,280
+set 1 Bit 4
+set 1 Select1
+propagate
+print
+set 1 Bit 1@240,190
+set 0 Bit 2@240,230
+set 0 Bit 4
+set 1 Select1
+propagate
+print
+set 0 Bit 2@240,230
+set 1 Bit 3@240,280
+set 1 Bit 4
+set 0 Select2
+propagate
+print
+set 0 Bit 1@240,190
+set 0 Bit 2@240,230
+set 1 Bit 3@240,280
+set 0 Select1
+propagate
+print
+set 1 Bit 2@240,230
+set 0 Bit 3@240,280
+set 1 Bit 4
+set 1 Select1
+propagate
+print
+set 0 Bit 1@240,190
+set 0 Bit 2@240,230
+set x Bit 4
+set 1 Select1
+propagate
+print
+set 0 Bit 1@240,190
+set 0 Bit 2@240,230
+set 0 Select1
+propagate
+print
+set 1 Bit 2@240,230
+set 1 Bit 3@240,280
+set 0 Bit 4
+set 1 Select2
+propagate
+print
+set 1 Bit 1@240,190
+set 0 Bit 2@240,230
+set 0 Bit 3@240,280
+set 1 Bit 4
+propagate
+print
+set 0 Bit 1@240,190
+set 1 Bit 2@240,230
+set 0 Bit 3@240,280
+set 0 Bit 4
+propagate
+print
+set 0 Bit 2@240,230
+set 1 Bit 3@240,280
+set 0 Bit 4
+set 0 Select1
+propagate
+print
+set 1 Bit 1@240,190
+set x Bit 4
+set x Select2
+propagate
+print

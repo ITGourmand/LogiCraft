@@ -1,0 +1,40 @@
+propagate
+print
+set 110 p2
+propagate
+print
+set x01 p1
+set 000 p2
+propagate
+print
+propagate
+print
+set 1x0 p1
+set 100 p2
+propagate
+print
+set 101 p1
+propagate
+print
+set 110 p1
+set 10x p2
+propagate
+print
+set 101 p1
+set 001 p2
+propagate
+print
+set 010 p1
+set 010 p2
+propagate
+print
+propagate
+print
+propagate
+print
+set 101 p1
+propagate
+print
+set 101 p1
+propagate
+print

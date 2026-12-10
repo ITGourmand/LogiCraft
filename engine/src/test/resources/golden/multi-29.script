@@ -1,0 +1,43 @@
+propagate
+print
+propagate
+print
+propagate
+print
+propagate
+print
+set 01010x0 i_n7_2
+propagate
+print
+set 011x101 i_n7_2
+propagate
+print
+set 1111001 i_n7_2
+propagate
+print
+propagate
+print
+set x111001 i_n7_2
+propagate
+print
+set 0011001 i_n7_2
+propagate
+print
+set 1110110 i_n7_2
+propagate
+print
+set x101111 i_n7_2
+propagate
+print
+set 1100100 i_n7_2
+propagate
+print
+set 1011000 i_n7_2
+propagate
+print
+set 1000111 i_n7_2
+propagate
+print
+set 1001110 i_n7_2
+propagate
+print

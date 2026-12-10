@@ -1,0 +1,228 @@
+name: Release
+
+# Push a tag vX.Y.Z matching the version in gradle.properties, or run this workflow by hand to bump the version, tag
+# and publish in one go. See "Releasing" in the README.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Which part of the version in gradle.properties to increase
+        type: choice
+        options: [auto, patch, minor, major, none]
+        default: auto
+      prerelease:
+        description: Pre-release suffix such as rc1 (empty for a final release)
+        type: string
+        default: ""
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  tests:
+    name: Engine tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/java-toolchain
+      - run: ./gradlew :engine:test
+
+  version:
+    name: Version and tag
+    needs: tests
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+      version: ${{ steps.resolve.outputs.version }}
+      prerelease: ${{ steps.resolve.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Check the tag (tag push), or bump the version and tag (manual run)
+        id: resolve
+        env:
+          BUMP: ${{ inputs.bump }}
+          SUFFIX: ${{ inputs.prerelease }}
+        run: |
+          current=$(sed -n 's/^version=//p' gradle.properties)
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            tag="$GITHUB_REF_NAME"
+            version="${tag#v}"
+            version="${version%%-*}"
+            if [ "$version" != "$current" ]; then
+              echo "::error::the tag $tag does not match the version in gradle.properties ($current)"
+              exit 1
+            fi
+          else
+            if [ -n "$SUFFIX" ] && ! [[ $SUFFIX =~ ^[0-9A-Za-z.]+$ ]]; then
+              echo "::error::the pre-release suffix may only hold letters, digits and dots"
+              exit 1
+            fi
+            version=$(.github/scripts/next-version.sh "$current" "$BUMP")
+            tag="v$version${SUFFIX:+-$SUFFIX}"
+            if git rev-parse -q --verify "refs/tags/$tag" > /dev/null; then
+              echo "::error::the tag $tag already exists"
+              exit 1
+            fi
+            if [ -n "$SUFFIX" ] && git rev-parse -q --verify "refs/tags/v$version" > /dev/null; then
+              echo "::error::v$version is already released: a pre-release of it would come after the final version"
+              exit 1
+            fi
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            if [ "$version" != "$current" ]; then
+              sed -i "s/^version=.*/version=$version/" gradle.properties
+              git commit -am "chore: release $version"
+              git push origin "HEAD:$GITHUB_REF_NAME"
+            fi
+            git tag -a "$tag" -m "LogiCraft $tag"
+            git push origin "$tag"
+          fi
+          prerelease=false
+          if [[ $tag == *-* ]]; then prerelease=true; fi
+          {
+            echo "tag=$tag"
+            echo "version=$version"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
+          echo "Releasing **$tag** (pre-release: $prerelease)" >> "$GITHUB_STEP_SUMMARY"
+
+  targets:
+    name: Build targets
+    needs: version
+    runs-on: ubuntu-24.04
+    outputs:
+      all: ${{ steps.targets.outputs.all }}
+      primary: ${{ steps.targets.outputs.primary }}
+      others: ${{ steps.targets.outputs.others }}
+      has_others: ${{ steps.targets.outputs.has_others }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.tag }}
+      - id: targets
+        run: python3 .github/scripts/build_targets.py >> "$GITHUB_OUTPUT"
+
+  # The default Minecraft version of gradle.properties: no release without its three jars.
+  build:
+    name: Minecraft ${{ matrix.minecraft }} (${{ matrix.loader_name }})
+    needs: [version, targets]
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.targets.outputs.primary) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.tag }}
+      - uses: ./.github/actions/build-mod-jar
+        with:
+          loader: ${{ matrix.loader }}
+          minecraft: ${{ matrix.minecraft }}
+          artifact-name: dist-${{ matrix.loader }}-${{ matrix.minecraft }}
+
+  # Every other Minecraft version: the release goes out without the jars that fail, the run turns red and the notes
+  # name what is missing.
+  build-other-versions:
+    name: Minecraft ${{ matrix.minecraft }} (${{ matrix.loader_name }})
+    needs: [version, targets]
+    if: needs.targets.outputs.has_others == 'true'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.targets.outputs.others) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.tag }}
+      - uses: ./.github/actions/build-mod-jar
+        with:
+          loader: ${{ matrix.loader }}
+          minecraft: ${{ matrix.minecraft }}
+          artifact-name: dist-${{ matrix.loader }}-${{ matrix.minecraft }}
+
+  publish:
+    name: Publish the release
+    needs: [version, build, build-other-versions]
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.tag }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      - name: Checksums
+        run: |
+          cd dist
+          sha256sum -- * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Release notes
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+          CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+        run: |
+          {
+            python3 .github/scripts/release-downloads.py "$TAG" "$GITHUB_REPOSITORY" dist
+            echo
+            .github/scripts/release-notes.sh "$TAG"
+          } > notes.md
+          cat notes.md
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          tag_name: ${{ needs.version.outputs.tag }}
+          name: LogiCraft ${{ needs.version.outputs.tag }}
+          body_path: notes.md
+          files: dist/*
+          prerelease: ${{ needs.version.outputs.prerelease == 'true' }}
+
+  # Runs once MODRINTH_PROJECT_ID or CURSEFORGE_PROJECT_ID is set in Settings > Secrets and variables > Actions >
+  # Variables, with the MODRINTH_TOKEN or CURSEFORGE_TOKEN secret. Final releases only, one upload per jar built.
+  publish-mod-platforms:
+    name: Modrinth and CurseForge, Minecraft ${{ matrix.minecraft }} (${{ matrix.loader_name }})
+    needs: [version, targets, publish]
+    if: >-
+      !cancelled() && needs.publish.result == 'success' && needs.version.outputs.prerelease != 'true' &&
+      (vars.MODRINTH_PROJECT_ID != '' || vars.CURSEFORGE_PROJECT_ID != '')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.targets.outputs.all) }}
+    steps:
+      - id: jar
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-${{ matrix.loader }}-${{ matrix.minecraft }}
+          path: dist
+      - if: steps.jar.outcome == 'success'
+        uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
+        with:
+          modrinth-id: ${{ vars.MODRINTH_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          curseforge-id: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          files: dist/*.jar
+          name: LogiCraft ${{ needs.version.outputs.version }} (${{ matrix.loader_name }} ${{ matrix.minecraft }})
+          version: ${{ needs.version.outputs.version }}+${{ matrix.loader }}-${{ matrix.minecraft }}
+          version-type: release
+          loaders: ${{ matrix.loader }}
+          game-versions: ${{ matrix.minecraft }}
+          java: 25
+          dependencies: ${{ matrix.loader == 'fabric' && 'fabric-api(required)' || '' }}
+          changelog: https://github.com/${{ github.repository }}/releases/tag/${{ needs.version.outputs.tag }}

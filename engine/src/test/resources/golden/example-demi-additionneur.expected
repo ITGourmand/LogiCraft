@@ -1,0 +1,12 @@
+propagate stable
+out C=0
+out S=0
+propagate stable
+out C=0
+out S=1
+propagate stable
+out C=1
+out S=0
+propagate stable
+out C=0
+out S=1

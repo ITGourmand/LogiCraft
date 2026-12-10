@@ -1,0 +1,60 @@
+propagate
+print
+set 1 p0
+set 0 p1
+set 0 p2
+set 0 p6
+propagate
+print
+set 1 p0
+set 1 p1
+set 1 p2
+propagate
+print
+set 0 p1
+set 1 p5
+set 0 p6
+propagate
+print
+set 1 p1
+set 1 p2
+set 0 p5
+propagate
+print
+set 0 p0
+set 0 p1
+set 1 p5
+propagate
+print
+set 1 p0
+set 0 p2
+set 1 p5
+set 1 p6
+propagate
+print
+set 1 p0
+set 1 p5
+propagate
+print
+set 1 p0
+set 1 p6
+propagate
+print
+set 1 p1
+set 1 p2
+set 0 p5
+set 0 p6
+propagate
+print
+set 1 p1
+set 1 p2
+propagate
+print
+set 1 p1
+propagate
+print
+set 1 p0
+set 0 p2
+set 1 p5
+propagate
+print

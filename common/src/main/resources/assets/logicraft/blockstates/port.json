@@ -1,0 +1,885 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "mode": "blank"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_blank"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "mode": "input",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_disconnected"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "mode": "input",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "mode": "input",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_powered"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "mode": "input",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_closed_disconnected"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "mode": "input",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_closed"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "mode": "input",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_closed_powered"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "mode": "output",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_disconnected"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "mode": "output",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "mode": "output",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_powered"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "mode": "output",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_closed_disconnected"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "mode": "output",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_closed"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "mode": "output",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_closed_powered"
+      }
+    },
+    {
+      "when": {
+        "mode": "blank"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_blank",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "mode": "input",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_disconnected",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "mode": "input",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "mode": "input",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_powered",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "mode": "input",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_closed_disconnected",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "mode": "input",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_closed",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "mode": "input",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_closed_powered",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "mode": "output",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_disconnected",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "mode": "output",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "mode": "output",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_powered",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "mode": "output",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_closed_disconnected",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "mode": "output",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_closed",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "mode": "output",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_closed_powered",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "mode": "blank"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_blank",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "mode": "input",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_disconnected",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "mode": "input",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "mode": "input",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_powered",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "mode": "input",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_closed_disconnected",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "mode": "input",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_closed",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "mode": "input",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_closed_powered",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "mode": "output",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_disconnected",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "mode": "output",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "mode": "output",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_powered",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "mode": "output",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_closed_disconnected",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "mode": "output",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_closed",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "mode": "output",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_closed_powered",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "mode": "blank"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_blank",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "mode": "input",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_disconnected",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "mode": "input",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "mode": "input",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_powered",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "mode": "input",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_closed_disconnected",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "mode": "input",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_closed",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "mode": "input",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_closed_powered",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "mode": "output",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_disconnected",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "mode": "output",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "mode": "output",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_powered",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "mode": "output",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_closed_disconnected",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "mode": "output",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_closed",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "mode": "output",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_closed_powered",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "mode": "blank"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_blank",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "mode": "input",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_disconnected",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "mode": "input",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "mode": "input",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_powered",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "mode": "input",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_closed_disconnected",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "mode": "input",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_closed",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "mode": "input",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_closed_powered",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "mode": "output",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_disconnected",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "mode": "output",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "mode": "output",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_powered",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "mode": "output",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_closed_disconnected",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "mode": "output",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_closed",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "mode": "output",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_closed_powered",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "mode": "blank"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_blank",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "mode": "input",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_disconnected",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "mode": "input",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "mode": "input",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_powered",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "mode": "input",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_closed_disconnected",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "mode": "input",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_closed",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "mode": "input",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_input_closed_powered",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "mode": "output",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_disconnected",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "mode": "output",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "mode": "output",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_powered",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "mode": "output",
+        "connected": "false"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_closed_disconnected",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "mode": "output",
+        "connected": "true",
+        "power": "0"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_closed",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "mode": "output",
+        "connected": "true",
+        "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "logicraft:block/io_face_output_closed_powered",
+        "x": 90
+      }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "logicraft:block/io_face",
+  "textures": {
+    "face": "logicraft:block/io_input_closed_powered"
+  }
+}

@@ -1,0 +1,41 @@
+propagate
+print
+set 1 p0
+set 1 p1
+propagate
+print
+set 0 p0
+set x p1
+propagate
+print
+set 1 p0
+propagate
+print
+set 0 p0
+propagate
+print
+set 0 p0
+set 0 p1
+propagate
+print
+propagate
+print
+set 1 p1
+propagate
+print
+set 0 p0
+propagate
+print
+set 1 p1
+propagate
+print
+set 1 p0
+set 1 p1
+propagate
+print
+set 1 p1
+propagate
+print
+set 0 p0
+propagate
+print

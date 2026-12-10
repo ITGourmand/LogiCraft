@@ -1,0 +1,42 @@
+propagate
+print
+set 0000 p0
+propagate
+print
+set 1010 p0
+propagate
+print
+set 1010 p0
+set x p1
+propagate
+print
+set 1 p1
+propagate
+print
+set 1111 p0
+propagate
+print
+set 0011 p0
+set 1 p1
+propagate
+print
+set 1 p1
+propagate
+print
+set 1011 p0
+propagate
+print
+set 0 p1
+propagate
+print
+set 0 p1
+propagate
+print
+set 0110 p0
+set x p1
+propagate
+print
+set 0101 p0
+set 0 p1
+propagate
+print

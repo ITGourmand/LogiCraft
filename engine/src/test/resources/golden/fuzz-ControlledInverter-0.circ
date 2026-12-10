@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<project source="2.7.2" version="1.0">
+  <lib desc="#Wiring" name="0"/>
+  <lib desc="#Gates" name="1"/>
+  <lib desc="#Plexers" name="2"/>
+  <lib desc="#Arithmetic" name="3"/>
+  <lib desc="#Memory" name="4"/>
+  <main name="main"/>
+  <circuit name="main">
+    <comp lib="1" loc="(400,400)" name="Controlled Inverter">
+      <a name="facing" val="north"/>
+      <a name="width" val="4"/>
+      <a name="size" val="20"/>
+    </comp>
+    <wire from="(400,400)" to="(400,1000)"/>
+    <wire from="(400,1000)" to="(1000,1000)"/>
+    <comp lib="0" loc="(1000,1000)" name="Pin">
+      <a name="output" val="true"/>
+      <a name="width" val="4"/>
+      <a name="label" val="p0"/>
+    </comp>
+    <wire from="(400,420)" to="(400,1020)"/>
+    <wire from="(400,1020)" to="(1020,1020)"/>
+    <comp lib="0" loc="(1020,1020)" name="Pin">
+      <a name="width" val="4"/>
+      <a name="label" val="p1"/>
+    </comp>
+    <wire from="(410,410)" to="(410,1040)"/>
+    <wire from="(410,1040)" to="(1040,1040)"/>
+    <comp lib="0" loc="(1040,1040)" name="Pin">
+      <a name="width" val="1"/>
+      <a name="tristate" val="false"/>
+      <a name="label" val="p2"/>
+    </comp>
+  </circuit>
+</project>

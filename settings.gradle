@@ -1,0 +1,49 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = 'Fabric'
+                    url = uri('https://maven.fabricmc.net')
+                }
+            }
+            filter {
+                includeGroupAndSubgroups('net.fabricmc')
+            }
+        }
+        maven {
+            name = 'NeoForged'
+            url = uri('https://maven.neoforged.net/releases')
+        }
+        maven {
+            name = 'MinecraftForge'
+            url = uri('https://maven.minecraftforge.net/')
+        }
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'LogiCraft'
+includeBuild('build-logic')
+
+def minecraftVersion = providers.gradleProperty('minecraft_version').get()
+def targetFile = file("versions/${minecraftVersion}.properties")
+if (!targetFile.isFile()) {
+    def supportedVersions = file('versions').list().findAll { it.endsWith('.properties') }.collect { it - '.properties' }.sort()
+    throw new GradleException("Minecraft ${minecraftVersion} has no versions/${minecraftVersion}.properties; supported: ${supportedVersions.join(', ')}")
+}
+def targetProperties = new Properties()
+targetFile.withInputStream { targetProperties.load(it) }
+
+gradle.beforeProject { project ->
+    targetProperties.each { name, value -> project.ext.set(name, value) }
+}
+
+include('engine')
+include('common')
+targetProperties.getProperty('loaders').split(',')*.trim().each { include(it) }

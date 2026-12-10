@@ -1,0 +1,45 @@
+plugins {
+    id 'java-library'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(java_version)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.13.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+}
+
+configurations {
+    engineJava {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+}
+
+artifacts {
+    engineJava sourceSets.main.java.sourceDirectories.singleFile
+}
+
+tasks.register('runScript', JavaExec) {
+    group = 'logicraft'
+    description = 'Runs a .circ file against a script: -Pcirc=path -Pscript=path'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'io.github.itgourmand.logicraft.engine.simulation.ScriptRunner'
+    args = [project.findProperty('circ') ?: '', project.findProperty('script') ?: '']
+}

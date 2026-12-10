@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "CBL",
+    "BRB",
+    "LBC"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "L": "minecraft:lapis_lazuli",
+    "B": "minecraft:polished_blackstone",
+    "R": "minecraft:redstone_block"
+  },
+  "result": {
+    "id": "logicraft:port",
+    "count": 1
+  }
+}

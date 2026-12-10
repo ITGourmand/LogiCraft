@@ -1,0 +1,52 @@
+propagate
+print
+set 1 i_n1_1
+set 10 i_n2_1
+propagate
+print
+set 0 i_n1_1
+set 11 i_n2_1
+propagate
+print
+set 00 i_n2_1
+propagate
+print
+set 0 i_n1_1
+propagate
+print
+set 01 i_n2_1
+propagate
+print
+set 1 i_n1_1
+propagate
+print
+set 0 i_n1_1
+set 11 i_n2_1
+propagate
+print
+set 01 i_n2_1
+propagate
+print
+set 01 i_n2_1
+propagate
+print
+set 0 i_n1_1
+set 01 i_n2_1
+propagate
+print
+set 0 i_n1_1
+set 10 i_n2_1
+propagate
+print
+set 1 i_n1_1
+set 11 i_n2_1
+propagate
+print
+set 1 i_n1_1
+propagate
+print
+set 1 i_n1_1
+propagate
+print
+propagate
+print

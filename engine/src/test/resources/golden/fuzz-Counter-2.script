@@ -1,0 +1,70 @@
+propagate
+print
+set 11110111 p1
+set 1 p3
+set 1 p4
+set 1 p5
+propagate
+print
+set 0 p2
+set 1 p3
+set 1 p4
+set 0 p5
+propagate
+print
+set 11110110 p1
+set x p2
+set 0 p5
+propagate
+print
+set 01001110 p1
+set 1 p2
+set 1 p3
+set 1 p4
+set 1 p5
+propagate
+print
+set 10001110 p1
+set 1 p2
+set 1 p3
+set 1 p4
+set 1 p5
+propagate
+print
+set 0 p2
+set 1 p3
+set 1 p4
+set x p5
+propagate
+print
+set 11010001 p1
+set 1 p3
+set 0 p4
+set 1 p5
+propagate
+print
+set 1x10x111 p1
+set 1 p3
+set 0 p4
+propagate
+print
+set 1 p3
+set 1 p5
+propagate
+print
+set 0 p2
+set 1 p4
+propagate
+print
+set 0 p2
+set 0 p3
+set 0 p5
+propagate
+print
+set 11100011 p1
+set 0 p2
+set 0 p3
+set x p4
+set x p5
+propagate
+print

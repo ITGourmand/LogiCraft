@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "logicraft:block/lic"
+    },
+    "facing=east": {
+      "model": "logicraft:block/lic",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "logicraft:block/lic",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "logicraft:block/lic",
+      "y": 270
+    }
+  }
+}

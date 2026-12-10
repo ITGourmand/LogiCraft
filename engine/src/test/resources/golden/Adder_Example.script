@@ -1,0 +1,106 @@
+
+propagate
+print
+set 0 Carry_in
+set 1 Input1
+propagate
+print
+propagate
+print
+set 0 Carry_in
+set 0 Input1
+set 0 Input2
+propagate
+print
+set 0 Carry_in
+set 1 Input1
+set 1 Input2
+propagate
+print
+set 0 Input2
+propagate
+print
+set 0 Carry_in
+set 1 Input1
+propagate
+print
+set 1 Carry_in
+set 0 Input2
+propagate
+print
+set 0 Carry_in
+set 1 Input2
+propagate
+print
+set 0 Carry_in
+set 0 Input1
+set 0 Input2
+propagate
+print
+set 1 Input1
+set 1 Input2
+propagate
+print
+set 0 Carry_in
+set 1 Input1
+set 1 Input2
+propagate
+print
+set 0 Input1
+set 0 Input2
+propagate
+print
+set 0 Carry_in
+set 0 Input2
+propagate
+print
+set 0 Input1
+set 1 Input2
+propagate
+print
+set 1 Carry_in
+set 1 Input1
+propagate
+print
+set 1 Carry_in
+set 1 Input2
+propagate
+print
+set 0 Carry_in
+set 0 Input1
+propagate
+print
+set 1 Carry_in
+set 0 Input1
+propagate
+print
+set 1 Carry_in
+set 1 Input1
+set 0 Input2
+propagate
+print
+set 0 Carry_in
+set 1 Input1
+propagate
+print
+set 1 Carry_in
+propagate
+print
+set 1 Carry_in
+set 1 Input1
+set 1 Input2
+propagate
+print
+set x Carry_in
+propagate
+print
+set 0 Carry_in
+set 1 Input1
+set 1 Input2
+propagate
+print
+set 0 Carry_in
+set 1 Input1
+set 1 Input2
+propagate
+print

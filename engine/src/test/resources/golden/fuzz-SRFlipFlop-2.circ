@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<project source="2.7.2" version="1.0">
+  <lib desc="#Wiring" name="0"/>
+  <lib desc="#Gates" name="1"/>
+  <lib desc="#Plexers" name="2"/>
+  <lib desc="#Arithmetic" name="3"/>
+  <lib desc="#Memory" name="4"/>
+  <main name="main"/>
+  <circuit name="main">
+    <comp lib="4" loc="(400,400)" name="S-R Flip-Flop">
+      <a name="trigger" val="falling"/>
+    </comp>
+    <wire from="(360,400)" to="(360,1000)"/>
+    <wire from="(360,1000)" to="(1000,1000)"/>
+    <comp lib="0" loc="(1000,1000)" name="Pin">
+      <a name="width" val="1"/>
+      <a name="label" val="p0"/>
+    </comp>
+    <comp lib="0" loc="(360,420)" name="Pin">
+      <a name="width" val="1"/>
+      <a name="label" val="p1"/>
+    </comp>
+    <wire from="(360,410)" to="(360,1040)"/>
+    <wire from="(360,1040)" to="(1040,1040)"/>
+    <comp lib="0" loc="(1040,1040)" name="Pin">
+      <a name="width" val="1"/>
+      <a name="label" val="p2"/>
+    </comp>
+    <wire from="(400,400)" to="(400,1060)"/>
+    <wire from="(400,1060)" to="(1060,1060)"/>
+    <comp lib="0" loc="(1060,1060)" name="Pin">
+      <a name="output" val="true"/>
+      <a name="width" val="1"/>
+      <a name="label" val="p3"/>
+    </comp>
+    <wire from="(400,420)" to="(400,1080)"/>
+    <wire from="(400,1080)" to="(1080,1080)"/>
+    <comp lib="0" loc="(1080,1080)" name="Pin">
+      <a name="output" val="true"/>
+      <a name="width" val="1"/>
+      <a name="tristate" val="false"/>
+      <a name="label" val="p4"/>
+    </comp>
+    <wire from="(390,430)" to="(390,1100)"/>
+    <wire from="(390,1100)" to="(1100,1100)"/>
+    <comp lib="0" loc="(1100,1100)" name="Pin">
+      <a name="width" val="1"/>
+      <a name="label" val="p5"/>
+    </comp>
+    <wire from="(370,430)" to="(370,1120)"/>
+    <wire from="(370,1120)" to="(1120,1120)"/>
+    <comp lib="0" loc="(1120,1120)" name="Pin">
+      <a name="width" val="1"/>
+      <a name="label" val="p6"/>
+    </comp>
+    <wire from="(380,430)" to="(380,1140)"/>
+    <wire from="(380,1140)" to="(1140,1140)"/>
+    <comp lib="0" loc="(1140,1140)" name="Pin">
+      <a name="width" val="1"/>
+      <a name="label" val="p7"/>
+    </comp>
+  </circuit>
+</project>

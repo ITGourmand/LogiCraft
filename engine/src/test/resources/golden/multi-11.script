@@ -1,0 +1,45 @@
+propagate
+print
+set 1x100 i_n5_1
+propagate
+print
+set 00110 i_n5_1
+propagate
+print
+set 00010 i_n5_1
+propagate
+print
+set 10011 i_n5_1
+propagate
+print
+set 11100 i_n5_1
+propagate
+print
+set 10001 i_n5_1
+propagate
+print
+set 00011 i_n5_1
+propagate
+print
+set 110xx i_n5_1
+propagate
+print
+set 01011 i_n5_1
+propagate
+print
+set 10101 i_n5_1
+propagate
+print
+propagate
+print
+propagate
+print
+set 010x1 i_n5_1
+propagate
+print
+set 10101 i_n5_1
+propagate
+print
+set 10010 i_n5_1
+propagate
+print

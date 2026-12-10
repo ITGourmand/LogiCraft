@@ -1,0 +1,49 @@
+propagate
+print
+set 1 p10
+set 0x1 p8
+set 0 p9
+propagate
+print
+set 1 p10
+set 11x p8
+set 1 p9
+propagate
+print
+set 100 p8
+set 0 p9
+propagate
+print
+set 0 p9
+propagate
+print
+set 0 p10
+set 010 p8
+propagate
+print
+set 110 p8
+propagate
+print
+set 0 p10
+set 0x0 p8
+set 0 p9
+propagate
+print
+set 110 p8
+set 0 p9
+propagate
+print
+set 0 p10
+set 0x1 p8
+propagate
+print
+set 101 p8
+propagate
+print
+set 1 p10
+propagate
+print
+set 111 p8
+set 0 p9
+propagate
+print

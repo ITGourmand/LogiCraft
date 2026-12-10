@@ -1,0 +1,130 @@
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=0
+out Bit 3@810,280=0
+out Bit 3@810,320=0
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=0
+out Bit 3@810,280=0
+out Bit 3@810,320=0
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=1
+out Bit 3@810,280=0
+out Bit 3@810,320=0
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=0
+out Bit 3@810,280=0
+out Bit 3@810,320=1
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=0
+out Bit 3@810,280=0
+out Bit 3@810,320=1
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=0
+out Bit 3@810,280=0
+out Bit 3@810,320=0
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=0
+out Bit 3@810,280=0
+out Bit 3@810,320=0
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=0
+out Bit 3@810,280=1
+out Bit 3@810,320=0
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=0
+out Bit 3@810,280=0
+out Bit 3@810,320=1
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=0
+out Bit 3@810,280=0
+out Bit 3@810,320=1
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=0
+out Bit 3@810,280=0
+out Bit 3@810,320=0
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=0
+out Bit 3@810,280=0
+out Bit 3@810,320=0
+propagate stable
+out Bit 1@810,190=1
+out Bit 2@810,230=0
+out Bit 3@810,280=0
+out Bit 3@810,320=0
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=0
+out Bit 3@810,280=0
+out Bit 3@810,320=0
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=0
+out Bit 3@810,280=0
+out Bit 3@810,320=0
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=0
+out Bit 3@810,280=0
+out Bit 3@810,320=0
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=0
+out Bit 3@810,280=1
+out Bit 3@810,320=0
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=0
+out Bit 3@810,280=0
+out Bit 3@810,320=0
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=0
+out Bit 3@810,280=0
+out Bit 3@810,320=0
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=0
+out Bit 3@810,280=0
+out Bit 3@810,320=0
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=0
+out Bit 3@810,280=0
+out Bit 3@810,320=0
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=1
+out Bit 3@810,280=0
+out Bit 3@810,320=0
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=0
+out Bit 3@810,280=0
+out Bit 3@810,320=0
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=1
+out Bit 3@810,280=0
+out Bit 3@810,320=0
+propagate stable
+out Bit 1@810,190=0
+out Bit 2@810,230=0
+out Bit 3@810,280=0
+out Bit 3@810,320=0
+propagate stable
+out Bit 1@810,190=1
+out Bit 2@810,230=0
+out Bit 3@810,280=0
+out Bit 3@810,320=0
