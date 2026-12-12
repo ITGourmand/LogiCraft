@@ -30,9 +30,7 @@ Put `logicraft-<loader>-<minecraft>-<version>.jar` in the `mods` folder. Fabric 
 
 | LIC | IO |
 |---|---|
-| Emerald · Polished blackstone · Emerald | Copper ingot · Polished blackstone · Lapis lazuli |
-| Polished blackstone · **Nether star** · Polished blackstone | Polished blackstone · **Block of redstone** · Polished blackstone |
-| Emerald · Polished blackstone · Emerald | Lapis lazuli · Polished blackstone · Copper ingot |
+| <img width="372" height="187" alt="image" src="https://github.com/user-attachments/assets/f2e9926c-fcfb-426d-9926-4d2fdaea3285" />| <img width="370" height="186" alt="image" src="https://github.com/user-attachments/assets/b64a8ddb-a47f-4b59-b0ce-032bd3716115" />|
 
 The LIC faces you when placed. An IO shows what it does on every face: **blank** until it has a variable, then blue
 **input** or orange **output**; gray once its variable is set back to none (it keeps the look of its last mode); a closed
