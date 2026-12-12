@@ -11,6 +11,7 @@ import io.github.itgourmand.logicraft.engine.editor.ComponentGeometry;
 import io.github.itgourmand.logicraft.engine.editor.ComponentPalette;
 import io.github.itgourmand.logicraft.engine.editor.LiveCircuit;
 import io.github.itgourmand.logicraft.engine.editor.ProjectModel;
+import io.github.itgourmand.logicraft.engine.editor.TwoPointOutput;
 import io.github.itgourmand.logicraft.engine.editor.WireGeometry;
 import io.github.itgourmand.logicraft.engine.editor.WireNormalizer;
 import io.github.itgourmand.logicraft.engine.editor.transfer.EditorMessages;
@@ -62,7 +63,9 @@ public final class EditorView implements ScreenView {
     private static final int BUTTON_SIZE = 15;
     private static final long BANNER_MILLIS = 4000;
     private static final long CONFIRM_MILLIS = 4000;
-    private static final int[] AUTO_TICK_HERTZ = {1, 2, 4, 8, 16, 32};
+    static final int GAME_TICKS_PER_SECOND = 20;
+    private static final int[] TEST_TICKS_PER_SECOND = {1, 2, 5, 10, GAME_TICKS_PER_SECOND};
+    private static final int MAXIMUM_TICKS_CAUGHT_UP_IN_ONE_FRAME = 4;
 
     private final EditorHost host;
     private ProjectModel project;
@@ -132,7 +135,7 @@ public final class EditorView implements ScreenView {
     private int openDialogScroll;
 
     private boolean autoTick;
-    private int autoTickIndex = 1;
+    private int autoTickIndex = TEST_TICKS_PER_SECOND.length - 1;
     private long lastTickMillis;
     private long now = System.currentTimeMillis();
 
@@ -170,8 +173,7 @@ public final class EditorView implements ScreenView {
             project = ProjectModel.open(opened.modules());
         } catch (CircFormatException unreadable) {
             project = ProjectModel.empty();
-            project.markUnsaved();
-            showBanner(host.translate("logicraft.editor.banner.unreadable", unreadable.getMessage()), EditorColors.PANEL_ERROR);
+            unreadableProjectReason = String.valueOf(unreadable.getMessage());
         }
         module = ProjectModel.MAIN;
         document = project.document(module);
@@ -194,6 +196,8 @@ public final class EditorView implements ScreenView {
     }
 
     private String announcedForeignHash = "";
+    // Set when the project's files could not be read: the editor then shows an empty circuit that must never replace them.
+    private String unreadableProjectReason;
 
     public void acceptSaveResult(boolean accepted, String circuitHash, String message) {
         long savedRevision = savingRevision;
@@ -369,13 +373,20 @@ public final class EditorView implements ScreenView {
         return new PortEntry(pin.name(), pin.isInput(), pin.width(), pin.location(), !pin.name().startsWith("pin@"));
     }
 
+    // Ticks are counted from the time that really passed, so the test keeps the game's 20 ticks per second at any frame rate.
     private void advanceClock() {
-        if (!autoTick || showsWorld()) return;
-        long interval = 1000L / AUTO_TICK_HERTZ[autoTickIndex];
-        if (now - lastTickMillis >= interval) {
+        if (!autoTick || showsWorld()) {
             lastTickMillis = now;
-            localSimulation.tick();
+            return;
         }
+        long interval = 1000L / TEST_TICKS_PER_SECOND[autoTickIndex];
+        long due = (now - lastTickMillis) / interval;
+        if (due > MAXIMUM_TICKS_CAUGHT_UP_IN_ONE_FRAME) {
+            due = MAXIMUM_TICKS_CAUGHT_UP_IN_ONE_FRAME;
+            lastTickMillis = now - due * interval;
+        }
+        for (long tick = 0; tick < due; tick++) localSimulation.tick();
+        lastTickMillis += due * interval;
     }
 
     public void render(Painter screen, int mouseX, int mouseY, long nowMillis) {
@@ -457,7 +468,7 @@ public final class EditorView implements ScreenView {
             CircuitDocument.WireEdit edit = wireEdit(mouseX, mouseY);
             for (CircWire piece : edit.erased()) circuit.wirePreview(List.of(piece.from(), piece.to()), EditorColors.CANVAS);
             for (CircWire piece : edit.erased()) circuit.wirePreview(List.of(piece.from(), piece.to()), EditorColors.RETRACT);
-            if (edit.drawn().size() >= 2) circuit.wirePreview(edit.drawn(), EditorColors.HOVER);
+            if (edit.drawn().size() >= 2) circuit.wirePreview(reachingOutputTips(edit.drawn()), EditorColors.HOVER);
         }
         if (isPlacing() && insideCanvas(mouseX, mouseY) && openDialogFiles == null && !guide.isOpen()) {
             CircComponent ghost = placingCandidate(placingLocation(gridX(mouseX), gridY(mouseY)));
@@ -622,7 +633,7 @@ public final class EditorView implements ScreenView {
             case OSCILLATING -> host.translate("logicraft.status.oscillating");
             case FAILED -> host.translate("logicraft.editor.status.error", shorten(localSimulation.failure(), 60));
         };
-        String clock = autoTick ? " · " + AUTO_TICK_HERTZ[autoTickIndex] + " Hz" : "";
+        String clock = autoTick ? " · " + host.translate("logicraft.editor.status.ticks_per_second", TEST_TICKS_PER_SECOND[autoTickIndex]) : "";
         String widths = hasWidthConflict() ? " · " + host.translate("logicraft.editor.status.width_conflict") : "";
         return host.translate("logicraft.editor.status.test", state) + clock + widths;
     }
@@ -658,17 +669,17 @@ public final class EditorView implements ScreenView {
     }
 
     private void renderBanner(Painter painter) {
-        if (banner.isEmpty() || now > bannerUntil) return;
-        int maxWidth = canvasRight() - canvasLeft() - 20;
-        String text = banner;
-        while (painter.textWidth(text) > maxWidth && text.length() > 4) text = text.substring(0, text.length() - 2);
-        if (!text.equals(banner)) text = text + "…";
+        boolean temporary = !banner.isEmpty() && now <= bannerUntil;
+        if (!temporary && unreadableProjectReason == null) return;
+        String shown = temporary ? banner : host.translate("logicraft.project.error.unreadable", unreadableProjectReason);
+        int color = temporary ? bannerColor : EditorColors.PANEL_ERROR;
+        String text = TextFitting.shortened(painter, shown, canvasRight() - canvasLeft() - 20);
         int textWidth = painter.textWidth(text);
         int x = (canvasLeft() + canvasRight() - textWidth) / 2;
         int y = canvasTop() + 6;
         painter.fill(x - 6, y - 4, x + textWidth + 6, y + painter.lineHeight() + 3, EditorColors.BANNER);
-        painter.fill(x - 6, y - 4, x - 4, y + painter.lineHeight() + 3, bannerColor);
-        painter.text(text, x, y, bannerColor);
+        painter.fill(x - 6, y - 4, x - 4, y + painter.lineHeight() + 3, color);
+        painter.text(text, x, y, color);
     }
 
     private List<Row> buildRows(Painter painter) {
@@ -1035,8 +1046,12 @@ public final class EditorView implements ScreenView {
                 case "world" -> toggleSimulationMode();
                 case "step" -> stepClock();
                 case "play" -> {
-                    if (mouseButton == EditorInput.BUTTON_RIGHT) autoTickIndex = (autoTickIndex + 1) % AUTO_TICK_HERTZ.length;
-                    else autoTick = !autoTick;
+                    if (mouseButton == EditorInput.BUTTON_RIGHT) {
+                        autoTickIndex = (autoTickIndex + 1) % TEST_TICKS_PER_SECOND.length;
+                        showBanner(host.translate("logicraft.editor.status.ticks_per_second", TEST_TICKS_PER_SECOND[autoTickIndex]), EditorColors.PANEL_TEXT);
+                    } else {
+                        autoTick = !autoTick;
+                    }
                     if (autoTick) enterTestMode(false);
                 }
                 case "minus" -> zoomAtCenter(-1);
@@ -1304,8 +1319,9 @@ public final class EditorView implements ScreenView {
             case PAN -> viewport.panBy(x - previousX, y - previousY);
             case WIRE -> {
                 GridPoint current = gridPointAt(x, y);
-                int deltaX = Math.abs(current.x() - wireStart.x());
-                int deltaY = Math.abs(current.y() - wireStart.y());
+                GridPoint start = document.wireStartTowards(wireStart, current);
+                int deltaX = Math.abs(current.x() - start.x());
+                int deltaY = Math.abs(current.y() - start.y());
                 if (deltaX == 0 && deltaY == 0) wireHorizontalFirst = null;
                 else if (wireHorizontalFirst == null) wireHorizontalFirst = deltaX >= deltaY;
             }
@@ -1613,8 +1629,15 @@ public final class EditorView implements ScreenView {
 
     private void paste() {
         if (clipboard == null) return;
-        GridPoint offset = document.pasteOffset(clipboard.components(), clipboard.wires());
-        List<CircComponent> pasted = document.paste(clipboard.components(), clipboard.wires(), offset.x(), offset.y());
+        List<CircComponent> pastable = new ArrayList<>();
+        for (CircComponent copied : clipboard.components()) {
+            if (!copied.isLocalSubcircuit() || project.canPlace(module, copied.name())) pastable.add(copied);
+            else if (project.has(copied.name())) showBanner(host.translate("logicraft.editor.module.loop", copied.name(), moduleLabel(module)), EditorColors.PANEL_WARNING);
+        }
+        boolean everythingFits = pastable.size() == clipboard.components().size();
+        if (pastable.isEmpty() && clipboard.wires().isEmpty()) return;
+        GridPoint offset = document.pasteOffset(pastable, clipboard.wires());
+        List<CircComponent> pasted = document.paste(pastable, clipboard.wires(), offset.x(), offset.y());
         selectedComponents.clear();
         selectedWires.clear();
         selectedComponents.addAll(pasted);
@@ -1622,9 +1645,8 @@ public final class EditorView implements ScreenView {
             CircWire shifted = new CircWire(wire.from().plus(offset), wire.to().plus(offset));
             for (CircWire candidate : document.wires()) if (WireGeometry.covers(shifted, candidate)) selectedWires.add(candidate);
         }
-        clipboard = new CircuitDocument.State(
-                pasted.isEmpty() ? clipboard.components() : pasted,
-                shiftWires(clipboard.wires(), offset.x(), offset.y()));
+        // The next paste starts from this one, so copies line up; a clipboard that did not fit whole here is kept as it was copied.
+        if (everythingFits) clipboard = new CircuitDocument.State(pasted.isEmpty() ? clipboard.components() : pasted, shiftWires(clipboard.wires(), offset.x(), offset.y()));
         documentChanged();
     }
 
@@ -1639,6 +1661,12 @@ public final class EditorView implements ScreenView {
     }
 
     private void save(boolean automatic) {
+        if (unreadableProjectReason != null) {
+            autosaveRefusedRevision = project.version();
+            showBanner(host.translate("logicraft.editor.banner.save_failed", host.translate("logicraft.project.error.unreadable", unreadableProjectReason)),
+                    EditorColors.PANEL_ERROR);
+            return;
+        }
         try {
             Map<String, String> files = project.toFiles();
             savingRevision = project.version();
@@ -1657,7 +1685,7 @@ public final class EditorView implements ScreenView {
             savingRevision = -1;
             savingAutomatically = false;
         }
-        if (!preferences.autosave() || !project.isModified() || savingRevision >= 0) return;
+        if (unreadableProjectReason != null || !preferences.autosave() || !project.isModified() || savingRevision >= 0) return;
         if (drag != Drag.NONE || textInput != null || project.version() == autosaveRefusedRevision) return;
         if (now - lastEditMillis < AUTOSAVE_DELAY_MILLIS) return;
         save(true);
@@ -1736,7 +1764,20 @@ public final class EditorView implements ScreenView {
     }
 
     private CircuitDocument.WireEdit wireEdit(double screenX, double screenY) {
-        return document.wireEdit(wireStart, gridPointAt(screenX, screenY), wireHorizontalFirst == null || wireHorizontalFirst);
+        GridPoint end = gridPointAt(screenX, screenY);
+        return document.wireEdit(document.wireStartTowards(wireStart, end), end, wireHorizontalFirst == null || wireHorizontalFirst);
+    }
+
+    /** The path of a wire being drawn, carried on to the tip of each gate whose output it takes, as the gate will draw it. */
+    private List<GridPoint> reachingOutputTips(List<GridPoint> path) {
+        TwoPointOutput startsOn = document.twoPointOutputAt(path.get(0));
+        TwoPointOutput endsOn = document.twoPointOutputAt(path.get(path.size() - 1));
+        if (startsOn == null && endsOn == null) return path;
+        List<GridPoint> reaching = new ArrayList<>(path.size() + 2);
+        if (startsOn != null) reaching.add(startsOn.tip());
+        reaching.addAll(path);
+        if (endsOn != null) reaching.add(endsOn.tip());
+        return reaching;
     }
 
     private double pickRadius() {
@@ -1760,7 +1801,7 @@ public final class EditorView implements ScreenView {
                 bestDistance = distance;
             }
         }
-        return best;
+        return best != null ? best : document.outputPointByTipNear(gridX, gridY, radius);
     }
 
     private CircComponent componentAt(double gridX, double gridY) {

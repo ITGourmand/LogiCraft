@@ -20,12 +20,12 @@ import net.minecraft.server.level.ServerLevel;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 public final class ProjectRuntime {
     private static final int MAXIMUM_LIVE_LOCATIONS_SENT = 20_000;
@@ -39,7 +39,7 @@ public final class ProjectRuntime {
     private CoreStatus status = CoreStatus.EMPTY;
     private String failure = "";
     private long steps;
-    private final Map<PortBlockEntity, Long> lastTickByLoadedPort = new IdentityHashMap<>();
+    private final Map<PortBlockEntity, Long> lastTickByLoadedPort = new WeakHashMap<>();
     private final Map<String, Integer> strongestSignalByPin = new HashMap<>();
     long lastUsedTick;
 
@@ -163,11 +163,7 @@ public final class ProjectRuntime {
             for (PinDescriptor pin : simulation.inputPins()) {
                 simulation.setInput(pin, RedstoneEncoding.signalToLogic(strongestSignalByPin.getOrDefault(pin.name(), 0), pin.width()));
             }
-            CircuitSimulation.PropagationOutcome outcome = simulation.propagate();
-            for (int clock = 0; clock < clockTicksPerStep && outcome == CircuitSimulation.PropagationOutcome.STABLE; clock++) {
-                simulation.tickClocks();
-                outcome = simulation.propagate();
-            }
+            CircuitSimulation.PropagationOutcome outcome = simulation.advanceOneStepOfTheWorld(clockTicksPerStep);
             if (status != CoreStatus.EMPTY) status = outcome == CircuitSimulation.PropagationOutcome.STABLE ? CoreStatus.RUNNING : CoreStatus.OSCILLATING;
         }
         for (PortBlockEntity port : lastTickByLoadedPort.keySet()) {

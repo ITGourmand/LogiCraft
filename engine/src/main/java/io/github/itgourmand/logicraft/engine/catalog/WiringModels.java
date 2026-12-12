@@ -193,7 +193,7 @@ final class WiringModels {
         }
 
         @Override
-        public boolean tickClock(long tickCount) {
+        public boolean advanceToTick(long tickCount) {
             boolean isLow = tickCount % (highDuration + lowDuration) < lowDuration;
             LogicValue desired = isLow ? LogicValue.FALSE : LogicValue.TRUE;
             if (desired.equals(sending)) return false;
@@ -202,7 +202,7 @@ final class WiringModels {
         }
 
         @Override
-        public boolean isClockSource() {
+        public boolean advancesWithTicks() {
             return true;
         }
     }

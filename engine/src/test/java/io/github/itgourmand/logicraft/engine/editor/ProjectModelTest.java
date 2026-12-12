@@ -155,6 +155,141 @@ public class ProjectModelTest {
     }
 
     @Test
+    void aDelayInsideAModuleWaitsLikeAnyOtherAndSurvivesItsFiles() throws Exception {
+        ProjectModel model = ProjectModel.empty();
+        String waiter = model.createModule("waiter");
+        CircuitDocument inside = model.document(waiter);
+        inside.addComponent(ComponentPalette.INPUT_PIN, new GridPoint(100, 100), Map.of("width", "1", "label", "IN"));
+        inside.addComponent(ComponentPalette.byId("delay"), new GridPoint(160, 100), Map.of("onDelay", "2", "offDelay", "2"));
+        inside.addComponent(ComponentPalette.OUTPUT_PIN, new GridPoint(200, 100), Map.of("width", "1", "label", "OUT", "facing", "west"));
+        inside.addWirePath(List.of(new GridPoint(100, 100), new GridPoint(130, 100)));
+        inside.addWirePath(List.of(new GridPoint(160, 100), new GridPoint(200, 100)));
+        model.refresh(ProjectModel.MAIN);
+        CircuitDocument main = model.document(ProjectModel.MAIN);
+        CircComponent instance = ProjectModel.instanceOf(waiter, new GridPoint(300, 200));
+        main.apply(List.of(instance), List.of());
+        List<GridPoint> ports = new ArrayList<>(main.portsOf(instance));
+        ports.sort(Comparator.comparingInt(GridPoint::x));
+        main.addComponent(ComponentPalette.INPUT_PIN, ports.get(0), Map.of("width", "1", "label", "A"));
+        main.addComponent(ComponentPalette.OUTPUT_PIN, ports.get(1), Map.of("width", "1", "label", "S"));
+
+        Map<String, String> files = model.toFiles();
+        for (ProjectModel project : List.of(model, ProjectModel.open(files))) {
+            CircuitDefinition definition = CircuitDefinition.fromProject(project.assembled(), ProjectModel.MAIN);
+            CircuitSimulation simulation = definition.newSimulation();
+            simulation.advanceOneStepOfTheWorld(1);
+            List<LogicValue> shown = new ArrayList<>();
+            for (int step = 0; step < 4; step++) {
+                simulation.setInput(definition.findPin("A").orElseThrow(), LogicValue.TRUE);
+                assertEquals(CircuitSimulation.PropagationOutcome.STABLE, simulation.advanceOneStepOfTheWorld(1));
+                shown.add(simulation.readPin(definition.findPin("S").orElseThrow()));
+            }
+            assertEquals(List.of(LogicValue.FALSE, LogicValue.FALSE, LogicValue.TRUE, LogicValue.TRUE), shown, "two game ticks through the module");
+        }
+        assertTrue(files.get(waiter).contains("#LogiCraft"));
+        assertTrue(!files.get(ProjectModel.MAIN).contains("#LogiCraft"), "only the file that holds the delay names LogiCraft's own library");
+    }
+
+    @Test
+    void namesNeverKeepHalfACharacter() {
+        String emoji = "\uD83D\uDE00";
+        assertEquals("a".repeat(31), ProjectFiles.cleanName("a".repeat(31) + emoji), "a name is cut before the emoji, not through it");
+        assertEquals("a" + emoji, ProjectFiles.cleanName("a" + emoji));
+        assertEquals("ab", ProjectFiles.cleanName("a\uD83Db"), "half an emoji left by a deletion is dropped");
+        assertEquals("x".repeat(29) + " 2", ProjectFiles.freeName("x".repeat(29) + emoji, java.util.Set.of("x".repeat(29) + emoji)));
+        assertEquals("a".repeat(31), new AttributeSpec.Text("label", 32).normalize("a".repeat(31) + emoji + "b"));
+
+        io.github.itgourmand.logicraft.engine.editor.ui.TextInput input = new io.github.itgourmand.logicraft.engine.editor.ui.TextInput("a", 8, typed -> { });
+        input.charTyped(0x1F600);
+        input.charTyped(0xD83D);
+        assertEquals("a" + emoji, input.text());
+        input.keyPressed(io.github.itgourmand.logicraft.engine.editor.ui.EditorInput.KEY_LEFT);
+        input.charTyped('b');
+        assertEquals("ab" + emoji, input.text(), "the caret steps over the whole emoji");
+        input.keyPressed(io.github.itgourmand.logicraft.engine.editor.ui.EditorInput.KEY_DELETE);
+        assertEquals("ab", input.text());
+        input.charTyped(0x1F600);
+        input.keyPressed(io.github.itgourmand.logicraft.engine.editor.ui.EditorInput.KEY_BACKSPACE);
+        assertEquals("ab", input.text(), "one backspace removes the whole emoji");
+    }
+
+    private static void deleteTree(Path root) throws java.io.IOException {
+        try (var paths = Files.walk(root)) {
+            for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);
+        }
+    }
+
+    @Test
+    void aProjectThatCannotBeWrittenLeavesNothingBehind() throws Exception {
+        Path root = Files.createTempDirectory("logicraft-projects");
+        try {
+            ProjectStore store = new ProjectStore(root);
+            Map<String, String> tooMany = new java.util.LinkedHashMap<>(adderProject().toFiles());
+            for (int index = 0; index <= ProjectStore.MAXIMUM_MODULES; index++) tooMany.put("m" + index, tooMany.get("adder").replace("adder", "m" + index));
+            assertThrows(ProjectStore.ProjectException.class, () -> store.create("Big", tooMany));
+            assertTrue(store.projects().isEmpty(), "no project without circuits is left in the list");
+            assertTrue(!Files.exists(root.resolve("Big")), "nor its folder on the disk");
+            assertEquals("Big", store.create("Big").name(), "so the name is free again");
+        } finally {
+            deleteTree(root);
+        }
+    }
+
+    @Test
+    void aNameTheDiskCannotHoldIsRefusedAsABadName() throws Exception {
+        Path root = Files.createTempDirectory("logicraft-projects");
+        try {
+            ProjectStore store = new ProjectStore(root);
+            ProjectStore.Project plain = store.create("Plain");
+            // Whether a disk takes accents depends on the system's language settings: either it does, or the name is refused.
+            for (String name : List.of("Été", "加法器", "half\uD83D")) {
+                try {
+                    store.create(name);
+                } catch (ProjectStore.ProjectException refused) {
+                    assertEquals("logicraft.project.error.bad_name", refused.messageKey());
+                }
+                try {
+                    store.rename(plain.id(), name + " 2");
+                    store.rename(plain.id(), "Plain");
+                } catch (ProjectStore.ProjectException refused) {
+                    assertEquals("logicraft.project.error.bad_name", refused.messageKey());
+                }
+                Map<String, String> modules = new java.util.LinkedHashMap<>(adderProject().toFiles());
+                modules.put(name, modules.remove("adder"));
+                try {
+                    store.writeModules(plain.id(), modules);
+                } catch (ProjectStore.ProjectException refused) {
+                    assertEquals("logicraft.project.error.bad_name", refused.messageKey());
+                }
+            }
+        } finally {
+            deleteTree(root);
+        }
+    }
+
+    @Test
+    void aProjectFolderThatCannotBeReadIsNotTakenForADeletedProject() throws Exception {
+        Path root = Files.createTempDirectory("logicraft-projects");
+        try {
+            ProjectStore.Project project = new ProjectStore(root).create("Adder");
+            Path properties = project.folder().resolve(ProjectStore.PROPERTIES);
+            byte[] readable = Files.readAllBytes(properties);
+            Files.write(properties, new byte[]{'i', 'd', '=', (byte) 0xFF, (byte) 0xFE});
+
+            ProjectStore afterRestart = new ProjectStore(root);
+            assertTrue(afterRestart.find(project.id()).isEmpty());
+            assertTrue(!afterRestart.healthy(), "so the IO blocks linked to it keep their link instead of being reset");
+
+            Files.write(properties, readable);
+            afterRestart.rescan();
+            assertTrue(afterRestart.healthy());
+            assertTrue(afterRestart.find(project.id()).isPresent(), "and find the project again once its file reads");
+        } finally {
+            deleteTree(root);
+        }
+    }
+
+    @Test
     void theStoreKeepsOneFolderPerProject() throws Exception {
         Path root = Files.createTempDirectory("logicraft-projects");
         try {

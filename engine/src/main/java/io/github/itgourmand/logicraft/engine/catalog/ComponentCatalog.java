@@ -1,5 +1,6 @@
 package io.github.itgourmand.logicraft.engine.catalog;
 
+import io.github.itgourmand.logicraft.engine.circ.CircProject;
 import io.github.itgourmand.logicraft.engine.circ.CircProject.CircComponent;
 import io.github.itgourmand.logicraft.engine.circ.LogisimVersion;
 import io.github.itgourmand.logicraft.engine.geometry.Facing;
@@ -26,6 +27,7 @@ public final class ComponentCatalog {
             case "#Memory" -> memory(name, attributes);
             case "#I/O" -> inputOutput(name);
             case "#Base" -> name.equals("Text") ? new ComponentModel.Decoration() : null;
+            case CircProject.LOGICRAFT_LIBRARY -> name.equals("Delay") ? TimingModels.delay(attributes) : null;
             default -> throw new UnsupportedCircuitException(
                     "Component " + component.describe() + " comes from library '" + library + "', which LogiCraft cannot load (only Logisim's built-in libraries are supported)");
         };

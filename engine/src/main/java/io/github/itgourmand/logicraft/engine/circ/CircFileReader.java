@@ -33,7 +33,14 @@ public final class CircFileReader {
         if (circXml.length() > MAXIMUM_FILE_LENGTH) {
             throw new CircFormatException("The .circ file is larger than " + MAXIMUM_FILE_LENGTH + " characters");
         }
-        Element projectElement = parseSecurely(circXml).getDocumentElement();
+        try {
+            return readProject(parseSecurely(circXml).getDocumentElement());
+        } catch (RuntimeException malformed) {
+            throw new CircFormatException("The .circ file holds a value LogiCraft cannot read: " + malformed.getMessage());
+        }
+    }
+
+    private static CircProject readProject(Element projectElement) throws CircFormatException {
         if (!projectElement.getTagName().equals("project")) {
             throw new CircFormatException("The root element is <" + projectElement.getTagName() + ">, expected <project>");
         }
@@ -173,7 +180,8 @@ public final class CircFileReader {
 
     static Document parseSecurely(String circXml) throws CircFormatException {
         try {
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            // Another mod may bring its own XML parser, which need not know these safety features: the JDK's always does.
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newDefaultInstance();
             factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
             factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
             factory.setFeature("http://xml.org/sax/features/external-general-entities", false);

@@ -278,7 +278,8 @@ public final class CircuitDocument {
         if (cached != null) return cached;
         Box exact = ComponentGeometry.bounds(component, project());
         ComponentKind kind = ComponentPalette.kindOf(component);
-        Box computed = kind != null && kind.shape() == ComponentKind.Shape.TEXT ? exact : onGrid(exact);
+        boolean keptExact = (kind != null && kind.shape() == ComponentKind.Shape.TEXT) || ComponentGeometry.isCompactGate(component);
+        Box computed = keptExact ? exact : onGrid(exact);
         boundsCache.put(component, computed);
         return computed;
     }
@@ -348,16 +349,63 @@ public final class CircuitDocument {
     }
 
     private Set<GridPoint> cachedAllPorts;
+    private Map<GridPoint, Integer> cachedPortCounts;
+    private Map<GridPoint, TwoPointOutput> cachedTwoPointOutputs;
     private long cachedAllPortsRevision = -1;
 
     public Set<GridPoint> allPorts() {
-        if (cachedAllPorts == null || cachedAllPortsRevision != revision) {
-            Set<GridPoint> ports = new LinkedHashSet<>();
-            for (CircComponent component : state.components()) ports.addAll(portsOf(component));
-            cachedAllPorts = java.util.Collections.unmodifiableSet(ports);
-            cachedAllPortsRevision = revision;
-        }
+        refreshPorts();
         return cachedAllPorts;
+    }
+
+    private void refreshPorts() {
+        if (cachedAllPorts != null && cachedAllPortsRevision == revision) return;
+        Map<GridPoint, Integer> counts = new LinkedHashMap<>();
+        Map<GridPoint, TwoPointOutput> twoPointOutputs = new LinkedHashMap<>();
+        for (CircComponent component : state.components()) {
+            List<GridPoint> ports = portsOf(component);
+            for (GridPoint port : ports) counts.merge(port, 1, Integer::sum);
+            ComponentGeometry.twoPointOutput(component, ports).ifPresent(output -> {
+                twoPointOutputs.put(output.first(), output);
+                twoPointOutputs.put(output.second(), output);
+            });
+        }
+        cachedAllPorts = java.util.Collections.unmodifiableSet(counts.keySet());
+        cachedPortCounts = counts;
+        cachedTwoPointOutputs = twoPointOutputs;
+        cachedAllPortsRevision = revision;
+    }
+
+    /** Whether a wire, or the port of another component, meets the port that a component of the circuit has on this point. */
+    public boolean isPortConnected(GridPoint port) {
+        refreshPorts();
+        return cachedPortCounts.getOrDefault(port, 0) > 1 || wireGraph().degree(port) > 0;
+    }
+
+    /** The output that a compact gate gives on this point and on a second one, or null when the point is not such a point. */
+    public TwoPointOutput twoPointOutputAt(GridPoint point) {
+        refreshPorts();
+        return cachedTwoPointOutputs.get(point);
+    }
+
+    /** The point from which a wire takes the output whose tip is within the radius, the nearer of its two; null when no tip is that close. */
+    public GridPoint outputPointByTipNear(double x, double y, double radius) {
+        refreshPorts();
+        for (TwoPointOutput output : cachedTwoPointOutputs.values()) {
+            GridPoint tip = output.tip();
+            if (Math.hypot(tip.x() - x, tip.y() - y) <= radius) return output.nearerTo(x, y, output.first());
+        }
+        return null;
+    }
+
+    /**
+     * Where a wire dragged from an output point to the end really starts. While nothing takes the output of a compact
+     * gate, either of its two points will do: the wire leaves from the one that is nearer to where it goes.
+     */
+    public GridPoint wireStartTowards(GridPoint pressed, GridPoint end) {
+        TwoPointOutput output = twoPointOutputAt(pressed);
+        if (output == null || isPortConnected(output.first()) || isPortConnected(output.second())) return pressed;
+        return output.nearerTo(end.x(), end.y(), pressed);
     }
 
     public CircComponent addComponent(ComponentKind kind, GridPoint location, Map<String, String> overrides) {

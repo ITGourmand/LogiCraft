@@ -1,5 +1,6 @@
 package io.github.itgourmand.logicraft.engine.editor.ui;
 
+import io.github.itgourmand.logicraft.engine.circ.CircProject;
 import io.github.itgourmand.logicraft.engine.circ.CircProject.CircComponent;
 import io.github.itgourmand.logicraft.engine.editor.AttributeSpec;
 import io.github.itgourmand.logicraft.engine.editor.Box;
@@ -145,7 +146,9 @@ final class GuidePanel {
         int lineY = listTop + 6 - textScroll;
         painter.text(TextFitting.shortened(painter, host.translate(selected.translationKey()), pageWidth), pageLeft, lineY, EditorColors.PANEL_ACCENT);
         lineY += lineHeight;
-        painter.text(TextFitting.shortened(painter, "Logisim: " + selected.logisimName(), pageWidth), pageLeft, lineY, EditorColors.PANEL_TEXT_DIM);
+        String origin = CircProject.LOGICRAFT_LIBRARY.equals(selected.libraryDescriptor())
+                ? host.translate("logicraft.editor.guide.only_logicraft") : "Logisim: " + selected.logisimName();
+        painter.text(TextFitting.shortened(painter, origin, pageWidth), pageLeft, lineY, EditorColors.PANEL_TEXT_DIM);
         lineY += lineHeight + 3;
         int previewHeight = 64;
         renderPreview(painter, pageLeft, lineY, pageRight, lineY + previewHeight);

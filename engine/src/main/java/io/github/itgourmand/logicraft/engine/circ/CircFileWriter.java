@@ -50,6 +50,32 @@ public final class CircFileWriter {
         return serialize(document);
     }
 
+    /**
+     * The file reduced to one of its circuits, under the name of the module it becomes: what Logisim drew for it
+     * (its appearance) and the options of its file are in the file's text only, so they are kept by keeping that text.
+     */
+    public static String keepOnlyCircuit(String originalCircXml, String circuitName, String moduleName) throws CircFormatException {
+        Document document = CircFileReader.parseSecurely(originalCircXml);
+        Element project = document.getDocumentElement();
+        if (!project.getTagName().equals("project")) throw new CircFormatException("The root element is not <project>");
+        Element kept = findCircuit(project, circuitName);
+        if (kept == null) throw new CircFormatException("No circuit " + circuitName);
+        for (Element circuit : childElements(project, "circuit")) if (circuit != kept) project.removeChild(circuit);
+        kept.setAttribute("name", moduleName);
+        for (Element attribute : childElements(kept, "a")) {
+            if (attribute.getAttribute("name").equals("circuit")) attribute.setAttribute("val", moduleName);
+        }
+        List<Element> mains = childElements(project, "main");
+        if (mains.isEmpty()) {
+            Element main = document.createElement("main");
+            main.setAttribute("name", moduleName);
+            project.insertBefore(main, kept);
+        } else {
+            for (Element main : mains) main.setAttribute("name", moduleName);
+        }
+        return serialize(document);
+    }
+
     private static String newProjectTemplate(String mainCircuitName) {
         StringBuilder template = new StringBuilder();
         template.append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n");
@@ -154,19 +180,20 @@ public final class CircFileWriter {
             }
             circuitElement.appendChild(componentElement);
         }
-        removeUnusedFileLibraries(project);
+        removeLibrariesNoLongerUsed(project);
     }
 
     // Logisim refuses to open a file whose file# library is missing, and a module may outlive the one it stopped using.
-    private static void removeUnusedFileLibraries(Element project) {
+    // It does not know LogiCraft's own library either, so a file that stopped using it opens in Logisim again.
+    private static void removeLibrariesNoLongerUsed(Element project) {
         Set<String> usedLibraryNames = new HashSet<>();
         for (Element circuit : childElements(project, "circuit")) {
             for (Element component : childElements(circuit, "comp")) usedLibraryNames.add(component.getAttribute("lib"));
         }
         for (Element library : childElements(project, "lib")) {
-            if (library.getAttribute("desc").startsWith("file#") && !usedLibraryNames.contains(library.getAttribute("name"))) {
-                project.removeChild(library);
-            }
+            String descriptor = library.getAttribute("desc");
+            boolean onlyNeededWhileUsed = descriptor.startsWith("file#") || descriptor.equals(CircProject.LOGICRAFT_LIBRARY);
+            if (onlyNeededWhileUsed && !usedLibraryNames.contains(library.getAttribute("name"))) project.removeChild(library);
         }
     }
 
@@ -237,7 +264,7 @@ public final class CircFileWriter {
     private static String serialize(Document document) {
         removeWhitespaceText(document.getDocumentElement());
         try {
-            TransformerFactory factory = TransformerFactory.newInstance();
+            TransformerFactory factory = TransformerFactory.newDefaultInstance();
             factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
             Transformer transformer = factory.newTransformer();
             transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");

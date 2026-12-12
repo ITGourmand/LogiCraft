@@ -1,5 +1,7 @@
 package io.github.itgourmand.logicraft.engine.editor;
 
+import io.github.itgourmand.logicraft.engine.text.WholeCharacters;
+
 import java.util.List;
 
 public sealed interface AttributeSpec {
@@ -71,8 +73,8 @@ public sealed interface AttributeSpec {
 
         @Override
         public String normalize(String typed) {
-            String cleaned = typed.replace('\n', ' ').replace('\r', ' ').strip();
-            return cleaned.length() > maximumLength ? cleaned.substring(0, maximumLength) : cleaned;
+            String cleaned = WholeCharacters.withoutHalves(typed).replace('\n', ' ').replace('\r', ' ').strip();
+            return WholeCharacters.first(cleaned, maximumLength);
         }
     }
 

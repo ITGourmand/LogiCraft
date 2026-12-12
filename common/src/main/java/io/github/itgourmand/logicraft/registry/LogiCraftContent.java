@@ -64,7 +64,7 @@ public final class LogiCraftContent {
                 new LogicCoreBlock(blockProperties("logic_core").mapColor(MapColor.COLOR_BLACK).strength(2.0f).sound(SoundType.METAL)));
         sink.register(Registries.BLOCK, LogiCraft.id("port"), () -> PORT =
                 new PortBlock(blockProperties("port").mapColor(MapColor.COLOR_BLACK).strength(1.0f).sound(SoundType.METAL)
-                        .lightLevel(PortBlock::lightEmission)));
+                        .lightLevel(PortBlock::lightEmission).isRedstoneConductor(PortBlock::neverPassesPowerOn)));
     }
 
     private static void registerItems(RegistrationSink sink) {

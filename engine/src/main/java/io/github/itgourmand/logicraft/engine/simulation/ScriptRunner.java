@@ -36,7 +36,7 @@ public final class ScriptRunner {
                 case "propagate" -> transcript.append("propagate ")
                         .append(simulation.propagate() == CircuitSimulation.PropagationOutcome.OSCILLATING ? "oscillating" : "stable")
                         .append('\n');
-                case "tick" -> simulation.tickClocks();
+                case "tick" -> simulation.advanceOneTick();
                 case "print" -> {
                     for (Map.Entry<String, PinDescriptor> output : outputs.entrySet()) {
                         transcript.append("out ").append(output.getKey()).append('=')

@@ -1,5 +1,7 @@
 package io.github.itgourmand.logicraft.engine.editor;
 
+import io.github.itgourmand.logicraft.engine.catalog.GateModels;
+import io.github.itgourmand.logicraft.engine.catalog.TimingModels;
 import io.github.itgourmand.logicraft.engine.circ.CircProject;
 import io.github.itgourmand.logicraft.engine.circ.CircProject.CircComponent;
 import io.github.itgourmand.logicraft.engine.geometry.Facing;
@@ -8,6 +10,7 @@ import io.github.itgourmand.logicraft.engine.simulation.ComponentPorts;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public final class ComponentGeometry {
     private static final int TEXT_CHARACTER_WIDTH = 7;
@@ -37,6 +40,7 @@ public final class ComponentGeometry {
         return switch (kind.shape()) {
             case PIN -> probeBounds(facing, width);
             case PROBE, CLOCK -> probeBounds(facing, 1);
+            case DELAY -> new Box(-TimingModels.DELAY_LENGTH, -10, TimingModels.DELAY_LENGTH, 20).rotate(Facing.EAST, facing);
             case CONSTANT -> constantBounds(facing, width);
             case TUNNEL -> tunnelBounds(facing, component.attributes().getOrDefault("label", ""));
             case SPLITTER -> fromPorts(component, project, 3);
@@ -131,32 +135,70 @@ public final class ComponentGeometry {
 
     public static int gateSize(CircComponent component) {
         int size = integer(component, "size", 50);
-        return size == 30 || size == 70 ? size : 50;
+        return size == GateModels.COMPACT_SIZE || size == 30 || size == 70 ? size : 50;
     }
 
     /** How far the gate reaches across its facing: its size, or more when its inputs need the room. */
     public static int gateHeight(CircComponent component) {
-        int inputs = clamp(integer(component, "inputs", 5), 2, 32);
-        if (inputs % 2 == 0) inputs++;
-        return Math.max(10 * inputs, gateSize(component));
+        int inputs = gateInputCount(component);
+        int size = gateSize(component);
+        if (size != GateModels.COMPACT_SIZE && inputs % 2 == 0) inputs++;
+        return Math.max(10 * inputs, size);
+    }
+
+    /** Where the gate begins across its facing, from its location: half its height before its tip. */
+    private static int gateTop(CircComponent component) {
+        int tipRow = gateSize(component) == GateModels.COMPACT_SIZE ? GateModels.compactTipRow(gateInputCount(component)) : 0;
+        return tipRow - gateHeight(component) / 2;
+    }
+
+    /** The length of the gate from its tip to its back, without the bubbles of negated inputs. */
+    public static int gateLength(CircComponent component) {
+        String name = gateName(component);
+        int size = gateSize(component);
+        if (size == GateModels.COMPACT_SIZE && name.endsWith("Parity")) return GateModels.COMPACT_PARITY_LENGTH;
+        boolean negatedOutput = name.startsWith("NAND") || name.startsWith("NOR") || name.startsWith("XNOR");
+        return size + (name.startsWith("X") ? 10 : 0) + (negatedOutput ? 10 : 0);
+    }
+
+    public static int gateInputCount(CircComponent component) {
+        return clamp(integer(component, "inputs", 5), 2, 32);
+    }
+
+    /** Compact, a gate fills the half cells around its inputs: its bounds are kept as they are rather than widened to the grid. */
+    public static boolean isCompactGate(CircComponent component) {
+        ComponentKind kind = ComponentPalette.kindOf(component);
+        return kind != null && kind.shape() == ComponentKind.Shape.GATE && gateSize(component) == GateModels.COMPACT_SIZE;
+    }
+
+    /** The two grid points on which the component gives its output, when it is a compact gate with an even number of inputs. */
+    public static Optional<TwoPointOutput> twoPointOutput(CircComponent component, List<GridPoint> ports) {
+        ComponentKind kind = ComponentPalette.kindOf(component);
+        if (kind == null || kind.shape() != ComponentKind.Shape.GATE) return Optional.empty();
+        int inputs = gateInputCount(component);
+        if (!GateModels.givesOutputOnTwoPoints(gateSize(component), inputs) || ports.size() != inputs + 2) return Optional.empty();
+        return Optional.of(new TwoPointOutput(ports.get(0), ports.get(inputs + 1)));
+    }
+
+    private static String gateName(CircComponent component) {
+        ComponentKind kind = ComponentPalette.kindOf(component);
+        return kind == null ? component.name() : kind.logisimName();
     }
 
     private static Box gateBounds(CircComponent component, Facing facing) {
-        ComponentKind kind = ComponentPalette.kindOf(component);
-        int size = gateSize(component);
-        boolean exclusive = kind != null && kind.logisimName().startsWith("X");
-        boolean negatedOutput = kind != null && (kind.logisimName().startsWith("NAND") || kind.logisimName().startsWith("NOR") || kind.logisimName().startsWith("XNOR"));
         boolean anyNegatedInput = false;
         for (String attribute : component.attributes().keySet()) {
             if (attribute.startsWith("negate") && Boolean.parseBoolean(component.attributes().get(attribute))) anyNegatedInput = true;
         }
-        int length = size + (exclusive ? 10 : 0) + (negatedOutput ? 10 : 0) + (anyNegatedInput ? 10 : 0);
+        int length = gateLength(component) + (anyNegatedInput ? 10 : 0);
         int height = gateHeight(component);
+        int top = gateTop(component);
+        // Not a rotation: whatever the facing, Logisim keeps the first input on the upper or the left side.
         return switch (facing) {
-            case SOUTH -> new Box(-height / 2, -length, height, length);
-            case NORTH -> new Box(-height / 2, 0, height, length);
-            case WEST -> new Box(0, -height / 2, length, height);
-            case EAST -> new Box(-length, -height / 2, length, height);
+            case SOUTH -> new Box(top, -length, height, length);
+            case NORTH -> new Box(top, 0, height, length);
+            case WEST -> new Box(0, top, length, height);
+            case EAST -> new Box(-length, top, length, height);
         };
     }
 

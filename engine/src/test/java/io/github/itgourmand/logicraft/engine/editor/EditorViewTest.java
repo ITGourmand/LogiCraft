@@ -9,6 +9,7 @@ import io.github.itgourmand.logicraft.engine.editor.ui.EditorPreferences;
 import io.github.itgourmand.logicraft.engine.editor.ui.EditorView;
 import io.github.itgourmand.logicraft.engine.editor.ui.Painter;
 import io.github.itgourmand.logicraft.engine.geometry.GridPoint;
+import io.github.itgourmand.logicraft.engine.project.ProjectFiles;
 import io.github.itgourmand.logicraft.engine.simulation.CircuitDefinition;
 import io.github.itgourmand.logicraft.engine.simulation.LocationReading;
 import io.github.itgourmand.logicraft.engine.value.LogicValue;
@@ -448,6 +449,73 @@ class EditorViewTest {
     }
 
     @Test
+    void aProjectThatCannotBeReadIsNeverSavedOver() throws Exception {
+        Map<String, String> files = new HashMap<>(ProjectModelTest.adderProject().toFiles());
+        files.put("broken", "<project source=\"2.7.1\"><circuit name=\"broken\"><comp lib=\"0\" loc=\"nowhere\" name=\"Pin\"/>");
+        RecordingHost host = new RecordingHost();
+        host.preferences.setAutosave(true);
+        EditorView view = new EditorView(host, new EditorMessages.OpenProject("p1", "Test", files, "hash", EditorMessages.CoreStatus.FAILED, ""));
+        TextPainter painter = new TextPainter();
+        view.resize(640, 360);
+        long start = System.currentTimeMillis();
+        for (long elapsed = 0; elapsed <= 12_000; elapsed += 500) view.render(painter, 0, 0, start + elapsed);
+        assertTrue(host.calls.isEmpty(), "opening it sends nothing back: " + host.calls);
+        assertTrue(painter.positions.keySet().stream().anyMatch(shown -> shown.startsWith("logicraft.project.error.unreadable")), "the reason stays on screen");
+        placeAt(view, ComponentPalette.INPUT_PIN, 100, 100);
+        for (long elapsed = 12_500; elapsed <= 15_000; elapsed += 500) view.render(painter, 0, 0, start + elapsed);
+        view.keyPressed('s', EditorInput.CONTROL);
+        assertTrue(host.calls.isEmpty(), "neither autosave nor Ctrl+S writes the empty circuit over the project: " + host.calls);
+    }
+
+    @Test
+    void pastingNeverPutsAModuleInsideItself() throws Exception {
+        RecordingHost host = new RecordingHost();
+        EditorView view = new EditorView(host, new EditorMessages.OpenProject("p1", "Test", ProjectModelTest.adderProject().toFiles(), "", EditorMessages.CoreStatus.EMPTY, ""));
+        render(view, 640, 360, 0, 0);
+        view.keyPressed('a', EditorInput.CONTROL);
+        view.keyPressed('c', EditorInput.CONTROL);
+        view.enterModule("adder");
+        int before = view.document().components().size();
+        view.keyPressed('v', EditorInput.CONTROL);
+        assertTrue(view.document().components().stream().noneMatch(component -> component.isLocalSubcircuit() && component.name().equals("adder")),
+                "the copy of adder stays out of adder");
+        assertEquals(before + 4, view.document().components().size(), "the four pins copied with it are pasted");
+        assertTrue(ProjectFiles.findLoop(view.project().dependencies()) == null);
+        view.enterModule(ProjectModel.MAIN);
+        view.keyPressed('v', EditorInput.CONTROL);
+        assertEquals(2L, view.document().components().stream().filter(component -> component.isLocalSubcircuit() && component.name().equals("adder")).count(),
+                "back in main the same clipboard still holds the module");
+    }
+
+    @Test
+    void theTestClockKeepsTheGamePaceWhateverTheFrameRate() {
+        for (int frameMillis : new int[]{7, 16, 33, 90}) {
+            RecordingHost host = new RecordingHost();
+            EditorView view = emptyEditor(host);
+            view.document().addComponent(ComponentPalette.byId("clock"), new GridPoint(100, 100), Map.of("highDuration", "5", "lowDuration", "5"));
+            view.document().addComponent(ComponentPalette.OUTPUT_PIN, new GridPoint(100, 100), Map.of("width", "1", "label", "S", "facing", "west"));
+            long start = 1_000_000;
+            TexturePainter painter = new TexturePainter();
+            view.resize(640, 360);
+            view.render(painter, 0, 0, start);
+            view.keyPressed('k', EditorInput.CONTROL);
+            int toggles = 0;
+            String previous = null;
+            for (long elapsed = 0; elapsed <= 2000; elapsed += frameMillis) {
+                painter.textures.clear();
+                view.render(painter, 0, 0, start + elapsed);
+                String shown = painter.textures.get(0);
+                if (previous != null && !shown.equals(previous)) toggles++;
+                previous = shown;
+            }
+            int ticksOfTheGameInTwoSeconds = 40;
+            int expected = ticksOfTheGameInTwoSeconds / 5;
+            assertTrue(Math.abs(toggles - expected) <= 1,
+                    "two seconds at " + frameMillis + " ms a frame show " + toggles + " edges of a clock that turns every 5 ticks, the game makes " + expected);
+        }
+    }
+
+    @Test
     void modulesArePlacedEnteredAndNeverLoop() throws Exception {
         RecordingHost host = new RecordingHost();
         String main = ProjectModelTest.adderProject().toFiles().get("main");
@@ -472,6 +540,46 @@ class EditorViewTest {
         view.keyPressed('s', EditorInput.CONTROL);
         assertEquals(java.util.Set.of("main", "adder"), host.savedFiles.keySet());
         assertTrue(!host.savedFiles.get("main").contains("file#adder.circ"), "an unused module is no longer a library of main");
+    }
+
+    @Test
+    void theGuideSaysWhichComponentsLogisimDoesNotHave() {
+        for (String id : List.of("delay", "clock")) {
+            EditorView view = emptyEditor(new RecordingHost());
+            view.choosePlacing(ComponentPalette.byId(id));
+            view.keyPressed('h', 0);
+            TextPainter painter = new TextPainter();
+            view.resize(640, 360);
+            view.render(painter, 0, 0, System.currentTimeMillis());
+            boolean ownComponent = id.equals("delay");
+            assertTrue(painter.positions.containsKey("logicraft.guide." + id), "the page of " + id + " is shown");
+            assertEquals(ownComponent, painter.positions.containsKey("logicraft.editor.guide.only_logicraft"));
+            assertEquals(!ownComponent, painter.positions.keySet().stream().anyMatch(shown -> shown.startsWith("Logisim: ")));
+        }
+    }
+
+    @Test
+    void aDelayPlacedInTheEditorWaitsForTheTicksOfTheTest() {
+        EditorView view = emptyEditor(new RecordingHost());
+        view.document().addComponent(ComponentPalette.INPUT_PIN, new GridPoint(100, 100), Map.of("width", "1", "label", "A"));
+        view.document().addComponent(ComponentPalette.byId("delay"), new GridPoint(160, 100), Map.of("onDelay", "3", "offDelay", "1"));
+        view.document().addComponent(ComponentPalette.OUTPUT_PIN, new GridPoint(200, 100), Map.of("width", "1", "label", "S", "facing", "west"));
+        view.document().addWirePath(List.of(new GridPoint(100, 100), new GridPoint(130, 100)));
+        view.document().addWirePath(List.of(new GridPoint(160, 100), new GridPoint(200, 100)));
+        TexturePainter painter = new TexturePainter();
+        view.resize(640, 360);
+        long now = 5_000_000;
+        view.render(painter, 0, 0, now);
+        view.keyPressed('2', EditorInput.CONTROL);
+        click(view, 95, 100, EditorInput.BUTTON_LEFT);
+        List<String> shown = new ArrayList<>();
+        for (int tick = 0; tick < 4; tick++) {
+            painter.textures.clear();
+            view.render(painter, 0, 0, now);
+            shown.add(painter.textures.stream().filter(texture -> texture.startsWith("io_output")).findFirst().orElse("none"));
+            view.keyPressed('t', EditorInput.CONTROL);
+        }
+        assertEquals(List.of("io_output", "io_output", "io_output", "io_output_powered"), shown, "lit at the third tick asked with Ctrl+T, not before");
     }
 
     @Test

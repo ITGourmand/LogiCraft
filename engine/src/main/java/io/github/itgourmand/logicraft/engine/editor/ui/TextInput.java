@@ -31,16 +31,13 @@ public final class TextInput {
                 return true;
             }
             case EditorInput.KEY_BACKSPACE -> {
-                if (caret > 0) {
-                    text.deleteCharAt(caret - 1);
-                    caret--;
-                }
+                int start = characterBefore(caret);
+                text.delete(start, caret);
+                caret = start;
             }
-            case EditorInput.KEY_DELETE -> {
-                if (caret < text.length()) text.deleteCharAt(caret);
-            }
-            case EditorInput.KEY_LEFT -> caret = Math.max(0, caret - 1);
-            case EditorInput.KEY_RIGHT -> caret = Math.min(text.length(), caret + 1);
+            case EditorInput.KEY_DELETE -> text.delete(caret, characterAfter(caret));
+            case EditorInput.KEY_LEFT -> caret = characterBefore(caret);
+            case EditorInput.KEY_RIGHT -> caret = characterAfter(caret);
             case EditorInput.KEY_HOME -> caret = 0;
             case EditorInput.KEY_END -> caret = text.length();
             default -> {
@@ -50,10 +47,22 @@ public final class TextInput {
     }
 
     public void charTyped(int codepoint) {
-        if (Character.isISOControl(codepoint) || text.length() >= maximumLength) return;
+        boolean writable = Character.isValidCodePoint(codepoint) && !Character.isISOControl(codepoint)
+                && (codepoint > Character.MAX_SURROGATE || codepoint < Character.MIN_SURROGATE);
+        if (!writable) return;
         String typed = new String(Character.toChars(codepoint));
+        if (text.length() + typed.length() > maximumLength) return;
         text.insert(caret, typed);
         caret += typed.length();
+    }
+
+    // A character such as an emoji takes two Java chars: the caret never stops between them.
+    private int characterBefore(int index) {
+        return index <= 0 ? 0 : text.offsetByCodePoints(index, -1);
+    }
+
+    private int characterAfter(int index) {
+        return index >= text.length() ? text.length() : text.offsetByCodePoints(index, 1);
     }
 
     public int[] lastArea() {

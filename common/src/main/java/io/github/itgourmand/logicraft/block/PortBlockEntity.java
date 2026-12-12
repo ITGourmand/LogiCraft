@@ -1,5 +1,6 @@
 package io.github.itgourmand.logicraft.block;
 
+import io.github.itgourmand.logicraft.circuit.RedstoneEncoding;
 import io.github.itgourmand.logicraft.component.PortLink;
 import io.github.itgourmand.logicraft.project.LogiCraftServer;
 import io.github.itgourmand.logicraft.registry.LogiCraftContent;
@@ -61,7 +62,7 @@ public class PortBlockEntity extends BlockEntity {
         for (Direction direction : Direction.values()) {
             if (!PortBlock.isFaceOpen(state, direction)) continue;
             strongest = Math.max(strongest, level.getSignal(getBlockPos().relative(direction), direction));
-            if (strongest >= 15) break;
+            if (strongest >= RedstoneEncoding.MAXIMUM_SIGNAL) return RedstoneEncoding.MAXIMUM_SIGNAL;
         }
         return strongest;
     }

@@ -12,6 +12,9 @@ public record CircProject(
         List<CircCircuit> circuits,
         String mainCircuitName,
         Map<String, String> options) {
+    /** The library of the components Logisim does not have. A file that uses one no longer opens whole in Logisim. */
+    public static final String LOGICRAFT_LIBRARY = "#LogiCraft";
+
     public Optional<CircCircuit> findCircuit(String name) {
         for (CircCircuit circuit : circuits) {
             if (circuit.name().equals(name)) return Optional.of(circuit);

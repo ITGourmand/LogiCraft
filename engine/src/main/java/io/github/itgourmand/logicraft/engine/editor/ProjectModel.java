@@ -122,7 +122,14 @@ public final class ProjectModel {
         CircuitDocument document = documents.remove(module);
         document.renameCircuit(clean);
         documents.put(clean, document);
-        originalXml.remove(module);
+        String original = originalXml.remove(module);
+        if (original != null) {
+            try {
+                originalXml.put(clean, CircFileWriter.keepOnlyCircuit(original, module, clean));
+            } catch (CircFormatException unusable) {
+                originalXml.remove(clean);
+            }
+        }
         sortModules();
         structureVersion++;
         for (String other : documents.keySet()) refresh(other);
@@ -161,6 +168,7 @@ public final class ProjectModel {
             CircCircuit renamed = new CircCircuit(names.get(circuit.name()), List.copyOf(components), circuit.wires(), circuit.customAppearance());
             added.add(renamed);
             context = withCircuit(context, renamed);
+            if (circuit.customAppearance() != null) originalXml.put(renamed.name(), CircFileWriter.keepOnlyCircuit(xml, circuit.name(), renamed.name()));
         }
         for (CircCircuit circuit : added) {
             CircuitDocument document = CircuitDocument.forModule(context, circuit.name());

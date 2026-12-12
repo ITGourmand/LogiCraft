@@ -11,6 +11,7 @@ import io.github.itgourmand.logicraft.engine.editor.transfer.EditorMessages;
 import io.github.itgourmand.logicraft.engine.project.ProjectFiles;
 import io.github.itgourmand.logicraft.engine.project.ProjectStore;
 import io.github.itgourmand.logicraft.engine.simulation.PinDescriptor;
+import io.github.itgourmand.logicraft.engine.text.WholeCharacters;
 import io.github.itgourmand.logicraft.network.EditorPayloads;
 import io.github.itgourmand.logicraft.platform.Services;
 import net.minecraft.ChatFormatting;
@@ -137,6 +138,13 @@ public final class ProjectSessions {
         for (String circXml : modules.values()) size += circXml.length();
         if (size > MAXIMUM_OPENED_BYTES) {
             feedback(player, core, EditorPayloads.Feedback.ERROR, "", "logicraft.project.error.too_large", project.get().name());
+            return;
+        }
+        // The editor would show an empty circuit in place of files it cannot read, and saving that would erase them.
+        try {
+            ProjectFiles.assemble(modules);
+        } catch (CircFormatException unreadable) {
+            feedback(player, core, EditorPayloads.Feedback.ERROR, "", "logicraft.project.error.unreadable", String.valueOf(unreadable.getMessage()));
             return;
         }
         String hash = ProjectFiles.hash(modules);
@@ -297,6 +305,9 @@ public final class ProjectSessions {
             feedback(player, payload.target(), EditorPayloads.Feedback.SAVE_FAILED, "", "logicraft.editor.save_rejected", String.valueOf(corrupted.getMessage()));
         } catch (ProjectStore.ProjectException refused) {
             feedback(player, payload.target(), EditorPayloads.Feedback.SAVE_FAILED, "", refused.messageKey(), refused.argument());
+        } catch (RuntimeException unexpected) {
+            LogiCraft.LOG.error("The project sent by {} could not be saved", player.getName().getString(), unexpected);
+            feedback(player, payload.target(), EditorPayloads.Feedback.SAVE_FAILED, "", "logicraft.editor.save_rejected", String.valueOf(unexpected.getMessage()));
         }
     }
 
@@ -416,7 +427,7 @@ public final class ProjectSessions {
     }
 
     private static void feedback(ServerPlayer player, BlockPos target, int kind, String hash, String messageKey, String argument) {
-        String shortened = argument.length() > 1000 ? argument.substring(0, 1000) + "…" : argument;
+        String shortened = argument.length() > 1000 ? WholeCharacters.first(argument, 1000) + "…" : argument;
         Services.PLATFORM.sendToPlayer(player, new EditorPayloads.Feedback(target, kind, hash, messageKey, shortened));
     }
 

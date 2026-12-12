@@ -7,6 +7,7 @@ import io.github.itgourmand.logicraft.engine.circ.CircProject;
 import io.github.itgourmand.logicraft.engine.circ.CircProject.CircCircuit;
 import io.github.itgourmand.logicraft.engine.circ.CircProject.CircComponent;
 import io.github.itgourmand.logicraft.engine.circ.LogisimVersion;
+import io.github.itgourmand.logicraft.engine.text.WholeCharacters;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -38,8 +39,8 @@ public final class ProjectFiles {
 
     public static String cleanName(String requested) {
         if (requested == null) return null;
-        String cleaned = requested.replaceAll("[\\p{Cntrl}/\\\\:*?\"<>|]", "").replaceAll("\\s+", " ").strip();
-        if (cleaned.length() > MAXIMUM_NAME_LENGTH) cleaned = cleaned.substring(0, MAXIMUM_NAME_LENGTH).strip();
+        String cleaned = WholeCharacters.withoutHalves(requested).replaceAll("[\\p{Cntrl}/\\\\:*?\"<>|]", "").replaceAll("\\s+", " ").strip();
+        if (cleaned.length() > MAXIMUM_NAME_LENGTH) cleaned = WholeCharacters.first(cleaned, MAXIMUM_NAME_LENGTH).strip();
         while (cleaned.startsWith(".")) cleaned = cleaned.substring(1).strip();
         while (cleaned.endsWith(".")) cleaned = cleaned.substring(0, cleaned.length() - 1).strip();
         if (cleaned.isEmpty()) return null;
@@ -62,7 +63,7 @@ public final class ProjectFiles {
         if (!lowered.contains(base.toLowerCase(Locale.ROOT))) return base;
         for (int number = 2; ; number++) {
             String suffix = " " + number;
-            String stem = base.length() + suffix.length() > MAXIMUM_NAME_LENGTH ? base.substring(0, MAXIMUM_NAME_LENGTH - suffix.length()) : base;
+            String stem = base.length() + suffix.length() > MAXIMUM_NAME_LENGTH ? WholeCharacters.first(base, MAXIMUM_NAME_LENGTH - suffix.length()) : base;
             String candidate = stem.strip() + suffix;
             if (!lowered.contains(candidate.toLowerCase(Locale.ROOT))) return candidate;
         }
@@ -118,10 +119,17 @@ public final class ProjectFiles {
                     circuits.add(renamed);
                 }
             }
+            // Later saves rewrite this text, so the circuit's appearance and its file's options survive.
+            String fileXml = xmlByModule.get(file.getKey());
             CircCircuit only = content.circuits().size() == 1 ? content.circuits().get(0) : null;
             if (only != null && only.name().equals(names.get(only.name())) && only.name().equals(content.mainCircuitName())) {
-                // Later saves rewrite this text, so the circuit's appearance and options survive.
-                originalXml.put(only.name(), xmlByModule.get(file.getKey()));
+                originalXml.put(only.name(), fileXml);
+                continue;
+            }
+            for (CircCircuit circuit : content.circuits()) {
+                String module = names.get(circuit.name());
+                boolean textHoldsMoreThanTheCircuit = module.equals(MAIN) || circuit.customAppearance() != null;
+                if (textHoldsMoreThanTheCircuit) originalXml.putIfAbsent(module, CircFileWriter.keepOnlyCircuit(fileXml, circuit.name(), module));
             }
         }
         if (circuits.isEmpty() || !circuits.get(0).name().equals(MAIN)) circuits.add(0, emptyCircuit(MAIN));

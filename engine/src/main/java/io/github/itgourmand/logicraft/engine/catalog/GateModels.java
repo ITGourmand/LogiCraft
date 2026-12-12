@@ -9,7 +9,15 @@ import io.github.itgourmand.logicraft.engine.value.LogicValue;
 import java.util.ArrayList;
 import java.util.List;
 
-final class GateModels {
+public final class GateModels {
+    /**
+     * A size Logisim does not have: the inputs follow each other on the grid, so a gate of N inputs is N grid steps
+     * tall. With an even number of inputs the tip lies between two grid points, and the gate gives its output on both.
+     */
+    public static final int COMPACT_SIZE = 20;
+    /** A parity gate is a box around a text: compact, it is still 30 long to hold it. */
+    public static final int COMPACT_PARITY_LENGTH = 30;
+
     static final int GATE_DELAY = 1;
 
     private GateModels() {
@@ -30,12 +38,35 @@ final class GateModels {
         boolean isExclusive() {
             return this == XOR || this == XNOR;
         }
+
+        boolean isParity() {
+            return this == ODD_PARITY || this == EVEN_PARITY;
+        }
+    }
+
+    /** How far below its location the input of a compact gate sits: the location shares the row of the middle input, the upper one of two. */
+    private static int compactInputRow(int index, int inputs) {
+        return 10 * (index - (inputs - 1) / 2);
+    }
+
+    /** How far below its location the tip of a compact gate lies: on its row, or between two rows when its inputs are an even number. */
+    public static int compactTipRow(int inputs) {
+        return inputs % 2 == 0 ? 5 : 0;
+    }
+
+    public static boolean givesOutputOnTwoPoints(int size, int inputs) {
+        return size == COMPACT_SIZE && inputs % 2 == 0;
+    }
+
+    /** The second output point is as far below the tip as the location, which is the first, is above it. */
+    private static GridPoint secondOutputPoint(Facing facing, int inputs) {
+        return behindAndBelow(facing, 0, 2 * compactTipRow(inputs));
     }
 
     static ComponentModel multiInputGate(GateFunction function, AttributeReader attributes) {
         Facing facing = attributes.facing("facing", Facing.EAST);
         int width = attributes.bitWidth("width", 1);
-        int size = Integer.parseInt(attributes.option("size", "50", "30", "50", "70"));
+        int size = Integer.parseInt(attributes.option("size", "50", String.valueOf(COMPACT_SIZE), "30", "50", "70"));
         int inputCount = attributes.decimal("inputs", 5);
         if (inputCount < 2 || inputCount > 32) throw new UnsupportedCircuitException("Gate with " + inputCount + " inputs");
         String outputType = attributes.option("out", "01", "01", "0Z", "Z1");
@@ -45,18 +76,38 @@ final class GateModels {
             if (attributes.bool("negate" + inputIndex, false)) negatedMask |= 1 << inputIndex;
         }
 
-        List<PortSpec> ports = new ArrayList<>(inputCount + 1);
+        boolean outputOnTwoPoints = givesOutputOnTwoPoints(size, inputCount);
+        List<PortSpec> ports = new ArrayList<>(inputCount + 2);
         ports.add(PortSpec.at(0, 0, width));
         for (int inputIndex = 0; inputIndex < inputCount; inputIndex++) {
             ports.add(PortSpec.at(inputOffset(function, facing, size, inputCount, negatedMask, inputIndex), width));
         }
+        if (outputOnTwoPoints) ports.add(PortSpec.at(secondOutputPoint(facing, inputCount), width));
+        int[] outputPorts = outputOnTwoPoints ? new int[]{0, inputCount + 1} : new int[]{0};
         int finalNegatedMask = negatedMask;
         return new ComponentModel.Active(List.copyOf(ports),
-                () -> new MultiInputGateBehaviour(function, width, inputCount, finalNegatedMask, outputType, oddParityBehaviour));
+                () -> new MultiInputGateBehaviour(function, width, inputCount, finalNegatedMask, outputType, oddParityBehaviour, outputPorts));
     }
 
     private static GridPoint inputOffset(GateFunction function, Facing facing, int size, int inputs, int negatedMask, int index) {
-        int axisLength = size + function.bonusWidth + (function.negatesOutput ? 10 : 0);
+        int bodyLength = size == COMPACT_SIZE && function.isParity() ? COMPACT_PARITY_LENGTH : size + function.bonusWidth;
+        int axisLength = bodyLength + (function.negatesOutput ? 10 : 0);
+        int behind = axisLength + (((negatedMask >> index) & 1) == 1 ? 10 : 0);
+        int below = size == COMPACT_SIZE ? compactInputRow(index, inputs) : logisimInputRow(size, inputs, index);
+        return behindAndBelow(facing, behind, below);
+    }
+
+    /** Not a rotation: Logisim counts the inputs from the top, or from the left of a gate that faces north or south. */
+    private static GridPoint behindAndBelow(Facing facing, int behind, int below) {
+        return switch (facing) {
+            case NORTH -> new GridPoint(below, behind);
+            case SOUTH -> new GridPoint(below, -behind);
+            case WEST -> new GridPoint(behind, below);
+            case EAST -> new GridPoint(-behind, below);
+        };
+    }
+
+    private static int logisimInputRow(int size, int inputs, int index) {
         int skipStart;
         int skipDistance;
         int skipLowerEven;
@@ -83,20 +134,9 @@ final class GateModels {
             skipDistance = 10;
             skipLowerEven = 10;
         }
-        int perpendicular;
-        if ((inputs & 1) == 1) {
-            perpendicular = skipStart * (inputs - 1) + skipDistance * index;
-        } else {
-            perpendicular = skipStart * inputs + skipDistance * index;
-            if (index >= inputs / 2) perpendicular += skipLowerEven;
-        }
-        int along = axisLength + (((negatedMask >> index) & 1) == 1 ? 10 : 0);
-        return switch (facing) {
-            case NORTH -> new GridPoint(perpendicular, along);
-            case SOUTH -> new GridPoint(perpendicular, -along);
-            case WEST -> new GridPoint(along, perpendicular);
-            case EAST -> new GridPoint(-along, perpendicular);
-        };
+        if ((inputs & 1) == 1) return skipStart * (inputs - 1) + skipDistance * index;
+        int row = skipStart * inputs + skipDistance * index;
+        return index >= inputs / 2 ? row + skipLowerEven : row;
     }
 
     static ComponentModel notGate(AttributeReader attributes) {
@@ -169,15 +209,18 @@ final class GateModels {
         private final int negatedMask;
         private final String outputType;
         private final boolean oddParityBehaviour;
+        private final int[] outputPorts;
         private final LogicValue[] connectedInputs;
 
-        MultiInputGateBehaviour(GateFunction function, int width, int inputCount, int negatedMask, String outputType, boolean oddParityBehaviour) {
+        MultiInputGateBehaviour(GateFunction function, int width, int inputCount, int negatedMask, String outputType, boolean oddParityBehaviour,
+                                int[] outputPorts) {
             this.function = function;
             this.width = width;
             this.inputCount = inputCount;
             this.negatedMask = negatedMask;
             this.outputType = outputType;
             this.oddParityBehaviour = oddParityBehaviour;
+            this.outputPorts = outputPorts;
             this.connectedInputs = new LogicValue[inputCount];
         }
 
@@ -200,7 +243,7 @@ final class GateModels {
             } else {
                 output = pullOutput(compute(connectedCount), outputType);
             }
-            context.drive(0, output, GATE_DELAY);
+            for (int outputPort : outputPorts) context.drive(outputPort, output, GATE_DELAY);
         }
 
         private LogicValue compute(int count) {

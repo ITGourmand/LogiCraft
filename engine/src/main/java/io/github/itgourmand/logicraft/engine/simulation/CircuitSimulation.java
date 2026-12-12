@@ -42,7 +42,7 @@ public final class CircuitSimulation {
     private int dirtyElementCount;
     private int[] elementsToProcess;
 
-    private final int[] clockSourceElements;
+    private final int[] elementsAdvancingWithTicks;
     private long tickCount;
     private boolean oscillating;
     private final PropagationContext context = new PropagationContext();
@@ -52,21 +52,21 @@ public final class CircuitSimulation {
         int elementCount = network.elementCount;
         behaviours = new ComponentBehaviour[elementCount];
         pinIntendedValues = new LogicValue[elementCount];
-        int clockCount = 0;
+        int advancingCount = 0;
         for (int element = 0; element < elementCount; element++) {
             if (network.elementKinds[element] == ElementKind.BEHAVIOUR) {
                 behaviours[element] = network.behaviourFactories[element].get();
-                if (behaviours[element].isClockSource()) clockCount++;
+                if (behaviours[element].advancesWithTicks()) advancingCount++;
             }
             ComponentModel.Pin pin = network.pinModels[element];
             if (pin != null) {
                 pinIntendedValues[element] = LogicValue.repeat(pin.threeState() ? LogicValue.UNKNOWN : LogicValue.FALSE, pin.width());
             }
         }
-        clockSourceElements = new int[clockCount];
-        int clockIndex = 0;
+        elementsAdvancingWithTicks = new int[advancingCount];
+        int advancingIndex = 0;
         for (int element = 0; element < elementCount; element++) {
-            if (behaviours[element] != null && behaviours[element].isClockSource()) clockSourceElements[clockIndex++] = element;
+            if (behaviours[element] != null && behaviours[element].advancesWithTicks()) elementsAdvancingWithTicks[advancingIndex++] = element;
         }
         slotValues = new LogicValue[network.slotCount];
         slotHandledInStep = new int[network.slotCount];
@@ -118,11 +118,31 @@ public final class CircuitSimulation {
         return LocationReading.of(netValue(net));
     }
 
-    public boolean tickClocks() {
+    /** One tick of a circuit run by hand, as in the editor's test: clocks turn and delays count. */
+    public boolean advanceOneTick() {
         tickCount++;
+        return letTickedElementsAct();
+    }
+
+    /**
+     * One step of the world, once its inputs are set. Those inputs are part of the step's first tick, so a component
+     * that waits N ticks answers N steps after the world changed, exactly as it does after a clock of the circuit.
+     */
+    public PropagationOutcome advanceOneStepOfTheWorld(int ticksInStep) {
+        if (ticksInStep > 0) tickCount++;
+        PropagationOutcome outcome = propagate();
+        for (int tick = 0; tick < ticksInStep && outcome == PropagationOutcome.STABLE; tick++) {
+            if (tick > 0) tickCount++;
+            letTickedElementsAct();
+            outcome = propagate();
+        }
+        return outcome;
+    }
+
+    private boolean letTickedElementsAct() {
         boolean anyChanged = false;
-        for (int element : clockSourceElements) {
-            if (behaviours[element].tickClock(tickCount)) {
+        for (int element : elementsAdvancingWithTicks) {
+            if (behaviours[element].advanceToTick(tickCount)) {
                 markElementDirty(element);
                 anyChanged = true;
             }
@@ -361,6 +381,11 @@ public final class CircuitSimulation {
         @Override
         public void drive(int portIndex, LogicValue value, int delay) {
             schedule(element, portIndex, value, delay);
+        }
+
+        @Override
+        public long currentTick() {
+            return tickCount;
         }
 
         @Override

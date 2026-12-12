@@ -1,5 +1,8 @@
 package io.github.itgourmand.logicraft.engine.editor;
 
+import io.github.itgourmand.logicraft.engine.catalog.GateModels;
+import io.github.itgourmand.logicraft.engine.catalog.TimingModels;
+import io.github.itgourmand.logicraft.engine.circ.CircProject;
 import io.github.itgourmand.logicraft.engine.circ.CircProject.CircComponent;
 import io.github.itgourmand.logicraft.engine.editor.AttributeSpec.Choice;
 import io.github.itgourmand.logicraft.engine.editor.AttributeSpec.HexValue;
@@ -20,7 +23,7 @@ public final class ComponentPalette {
     static final AttributeSpec FACING = new Choice("facing", List.of("east", "south", "west", "north"));
     static final AttributeSpec WIDTH = new Number("width", 1, 32);
     static final AttributeSpec LABEL = new Text("label", 32);
-    private static final AttributeSpec GATE_SIZE = new Choice("size", List.of("30", "50", "70"));
+    private static final AttributeSpec GATE_SIZE = new Choice("size", List.of(String.valueOf(GateModels.COMPACT_SIZE), "30", "50", "70"));
     private static final AttributeSpec INPUTS = new Number("inputs", 2, 32);
     private static final AttributeSpec SELECT = new Number("select", 1, 5);
     private static final AttributeSpec ENABLE = new Toggle("enable");
@@ -43,6 +46,10 @@ public final class ComponentPalette {
             kind("clock", Category.WIRING, "#Wiring", "Clock", Shape.CLOCK, "",
                     attributes("facing", "east", "highDuration", "1", "lowDuration", "1"),
                     FACING, new Number("highDuration", 1, 500), new Number("lowDuration", 1, 500), LABEL),
+            kind("delay", Category.WIRING, CircProject.LOGICRAFT_LIBRARY, "Delay", Shape.DELAY, "",
+                    attributes("facing", "east", "width", "1",
+                            "onDelay", String.valueOf(TimingModels.DEFAULT_DELAY_TICKS), "offDelay", String.valueOf(TimingModels.DEFAULT_DELAY_TICKS)),
+                    FACING, WIDTH, new Number("onDelay", 0, TimingModels.MAXIMUM_DELAY_TICKS), new Number("offDelay", 0, TimingModels.MAXIMUM_DELAY_TICKS), LABEL),
             kind("probe", Category.WIRING, "#Wiring", "Probe", Shape.PROBE, "", attributes("facing", "east"), FACING, LABEL),
             kind("tunnel", Category.WIRING, "#Wiring", "Tunnel", Shape.TUNNEL, "",
                     attributes("facing", "west", "width", "1", "label", "T"), FACING, WIDTH, LABEL),

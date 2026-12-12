@@ -9,6 +9,7 @@ import io.github.itgourmand.logicraft.circuit.CircuitLibrary;
 import io.github.itgourmand.logicraft.engine.circ.CircFormatException;
 import io.github.itgourmand.logicraft.engine.project.ProjectFiles;
 import io.github.itgourmand.logicraft.engine.project.ProjectStore;
+import io.github.itgourmand.logicraft.platform.Services;
 import io.github.itgourmand.logicraft.project.LogiCraftServer;
 import io.github.itgourmand.logicraft.project.ProjectRuntime;
 import io.github.itgourmand.logicraft.project.ProjectSessions;
@@ -17,30 +18,57 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 public final class LogiCraftCommands {
+    private static final Predicate<CommandSourceStack> OPERATORS = Commands.hasPermission(Commands.LEVEL_GAMEMASTERS);
+
     private LogiCraftCommands() {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal(LogiCraft.MOD_ID)
                 .then(Commands.literal("list").executes(LogiCraftCommands::listFiles))
-                .then(Commands.literal("import")
+                .then(Commands.literal("import").requires(LogiCraftCommands::mayManageProjects)
                         .then(Commands.argument("file", StringArgumentType.greedyString())
                                 .suggests((context, builder) -> SharedSuggestionProvider.suggest(CircuitLibrary.availableFiles(), builder))
                                 .executes(LogiCraftCommands::importFile)))
                 .then(Commands.literal("projects").executes(LogiCraftCommands::listProjects))
-                .then(Commands.literal("clock")
+                .then(Commands.literal("clock").requires(LogiCraftCommands::mayManageProjects)
                         .then(Commands.argument("ticks", IntegerArgumentType.integer(0, ProjectStore.MAXIMUM_CLOCK_TICKS))
                                 .then(Commands.argument("project", StringArgumentType.greedyString())
                                         .suggests((context, builder) -> SharedSuggestionProvider.suggest(projectNames(context.getSource()), builder))
                                         .executes(LogiCraftCommands::setClock))))
-                .then(Commands.literal("reload").executes(LogiCraftCommands::reload)));
+                .then(Commands.literal("reload").requires(LogiCraftCommands::mayManageProjects).executes(LogiCraftCommands::reload)));
+    }
+
+    // Whoever plays alone manages their own world, even without cheats; on a server or a world open to others, operators do.
+    private static boolean mayManageProjects(CommandSourceStack source) {
+        MinecraftServer server = source.getServer();
+        boolean playsAlone = server != null && !server.isDedicatedServer() && !server.isPublished();
+        return playsAlone || OPERATORS.test(source);
+    }
+
+    private static String folderShownTo(CommandSourceStack source, Path folder) {
+        Path whole = folder.toAbsolutePath().normalize();
+        if (mayManageProjects(source)) return whole.toString();
+        Path game = Services.PLATFORM.gameDirectory().toAbsolutePath().normalize();
+        return (whole.startsWith(game) ? game.relativize(whole) : whole.getFileName()).toString();
+    }
+
+    private static String importFolderShownTo(CommandSourceStack source) {
+        try {
+            return folderShownTo(source, CircuitLibrary.importFolder());
+        } catch (IOException unavailable) {
+            return CircuitLibrary.importFolderText();
+        }
     }
 
     private static LogiCraftServer world(CommandSourceStack source) {
@@ -53,7 +81,7 @@ public final class LogiCraftCommands {
 
     private static int listFiles(CommandContext<CommandSourceStack> context) {
         List<String> files = CircuitLibrary.availableFiles();
-        String folder = CircuitLibrary.importFolderText();
+        String folder = importFolderShownTo(context.getSource());
         if (files.isEmpty()) {
             context.getSource().sendSuccess(() -> Component.translatable("logicraft.command.list_empty", folder), false);
             return 0;
@@ -91,7 +119,7 @@ public final class LogiCraftCommands {
         LogiCraftServer world = world(context.getSource());
         world.store().rescan();
         List<ProjectStore.Project> projects = world.store().projects();
-        String folder = world.store().root().toString();
+        String folder = folderShownTo(context.getSource(), world.store().root());
         if (projects.isEmpty()) {
             context.getSource().sendSuccess(() -> Component.translatable("logicraft.command.projects_empty", folder), false);
             return 0;

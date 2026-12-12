@@ -12,11 +12,13 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.storage.LevelResource;
 
+import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -27,7 +29,8 @@ public final class LogiCraftServer {
 
     private static LogiCraftServer stateOfRunningServer;
 
-    private final MinecraftServer server;
+    // Weak, like the ports of each project: this state outlives a world the player left, and must not keep that world in memory.
+    private final WeakReference<MinecraftServer> server;
     private final ProjectStore store;
     private final ProjectSessions sessions;
     private final Map<UUID, ProjectRuntime> runtimes = new HashMap<>();
@@ -35,18 +38,18 @@ public final class LogiCraftServer {
     private long lastStepTick = Long.MIN_VALUE;
 
     private LogiCraftServer(MinecraftServer server) {
-        this.server = server;
+        this.server = new WeakReference<>(server);
         this.store = new ProjectStore(server.getWorldPath(LevelResource.ROOT).resolve(LogiCraft.MOD_ID).resolve("projects"));
         this.sessions = new ProjectSessions(this);
     }
 
     public static synchronized LogiCraftServer of(MinecraftServer server) {
-        if (stateOfRunningServer == null || stateOfRunningServer.server != server) stateOfRunningServer = new LogiCraftServer(server);
+        if (stateOfRunningServer == null || stateOfRunningServer.server.get() != server) stateOfRunningServer = new LogiCraftServer(server);
         return stateOfRunningServer;
     }
 
     public MinecraftServer server() {
-        return server;
+        return Objects.requireNonNull(server.get(), "The server of this LogiCraft state has stopped");
     }
 
     public ProjectStore store() {
@@ -58,7 +61,7 @@ public final class LogiCraftServer {
     }
 
     public long tick() {
-        return server.getTickCount();
+        return server().getTickCount();
     }
 
     public ProjectRuntime runtime(UUID id) {
@@ -149,7 +152,7 @@ public final class LogiCraftServer {
 
     public void adoptLegacyCircuit(LogicCoreBlockEntity.LegacyCircuit legacy) {
         if (!legacyCircuitHashesAlreadyAdopted.add(legacy.circuitHash())) return;
-        String circXml = CircuitLibrary.readLegacyCircuit(server, legacy.circuitHash());
+        String circXml = CircuitLibrary.readLegacyCircuit(server(), legacy.circuitHash());
         if (circXml.isEmpty()) return;
         try {
             ProjectFiles.Loaded loaded = ProjectFiles.assemble(Map.of(ProjectFiles.MAIN, circXml));

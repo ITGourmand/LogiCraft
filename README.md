@@ -36,7 +36,9 @@ Put `logicraft-<loader>-<minecraft>-<version>.jar` in the `mods` folder. Fabric 
 
 The LIC faces you when placed. An IO shows what it does on every face: **blank** until it has a variable, then blue
 **input** or orange **output**; gray once its variable is set back to none (it keeps the look of its last mode); a closed
-face shows the closed sprite of its mode. While its signal is on, an IO lights up like a redstone lamp.
+face shows the closed sprite of its mode. While its signal is on, an IO lights up like a redstone lamp. An IO is an
+end of the redstone line, like a block of redstone: what powers it is read by that IO alone and never passed on to the
+blocks around it, so two inputs can sit side by side.
 
 ### Controls
 
@@ -45,12 +47,15 @@ face shows the closed sprite of its mode. While its signal is on, an IO lights u
 | Right-click a LIC | The world's projects: **New project** (Ctrl+N), and on each row open, rename or delete (a second click confirms: the folder goes too). Double-click to open |
 | Right-click an IO | Two lists: the project, then the variable (a pin of its main circuit). An input pin makes the IO read redstone, an output pin makes it emit redstone |
 | Sneak + right-click an IO's face with an empty hand | Opens or closes that face: an IO only reads and powers through its open faces |
-| Break an IO | Drops it with its link, so it can be moved without setting it up again |
+| Break an IO | Drops it with its link, so it can be moved without setting it up again. An explosion or a command that breaks it drops it the same way |
 | `/logicraft projects` | Lists the projects with their state, modules, IO blocks and clock |
-| `/logicraft clock <ticks> <project>` | Logisim ticks per game tick for the project's clocks (1 by default, that is 10 Hz) |
 | `/logicraft list` | Lists the `.circ` files of `<game>/logicraft/circuits/` |
-| `/logicraft import <file>` | Creates a project from one of those files; its subcircuits become modules |
-| `/logicraft reload` | Reads every project from disk again, after editing files by hand |
+| `/logicraft clock <ticks> <project>` ★ | Circuit ticks per game tick for the project's clocks and delays: 1 by default, so one tick is one game tick (20 a second); 0 stops their time |
+| `/logicraft import <file>` ★ | Creates a project from one of those files; its subcircuits become modules |
+| `/logicraft reload` ★ | Reads every project from disk again, after editing files by hand |
+
+★ On a server, or in a world open to LAN, these three ask for operator rights (permission level 2, like `/give`); a
+player alone in their world can always use them. Only who may use them is shown where the folders are on the disk.
 
 ### Projects
 
@@ -63,6 +68,8 @@ Logisim `file#module.circ` library, so the folder opens as it is in Logisim.
 - **IO blocks follow their project** by id, so renaming breaks nothing. An IO whose variable disappears goes back to
   none and shows as disconnected; an IO whose project is deleted becomes blank. A project that no longer loads keeps its
   IO blocks as they are.
+- **A project whose files cannot be read** shows as failed and does not open in the editor: the project list names
+  the file and the reason instead, so nothing is ever saved over it. Repair or remove the file, then `/logicraft reload`.
 - **Folders edited by hand**: the project list is read again every 10 seconds; `/logicraft reload` also reads their
   content again.
 
@@ -70,8 +77,9 @@ Logisim `file#module.circ` library, so the folder opens as it is in Logisim.
 
 - **Toolbar**: save, go up (leave the module), new module, import (a `.circ` of `<game>/logicraft/circuits/`, whose
   circuits become modules), edit and test tools, undo/redo, rotate, delete, world or local test, clock tick, automatic
-  clock, the "Project › module" path (click it to rename the open module), zoom from 0 % to 200 %, settings, help, full
-  screen and close. Buttons only show icons; their name appears on hover.
+  clock (at the game's 20 ticks a second; right-click it for 1, 2, 5 or 10), the "Project › module" path (click it to
+  rename the open module), zoom from 0 % to 200 %, settings, help, full screen and close. Buttons only show icons; their
+  name appears on hover.
 - **Window or full screen**: by default the editor floats in a window over the dimmed world, which keeps running
   behind it. The arrows next to the close button, or the settings, switch to full screen. The choice is remembered.
 - **Help**: no explanation text on screen. Everything is behind **?** (or H): the essential shortcuts, and one page per
@@ -86,6 +94,13 @@ Logisim `file#module.circ` library, so the folder opens as it is in Logisim.
   the whole name.
 - **Gates** have Logisim's shapes (NOT is a triangle, AND a D, OR a shield…), with the lines that bring their inputs to
   the curve and the bubbles of negated inputs; the component list shows each gate's shape next to its name.
+- **Compact gates**: besides Logisim's sizes 30, 50 and 70, a gate can take size 20. It is then 2 grid steps long (3
+  for a parity gate, which holds a text) and its inputs follow each other on the grid, so a gate of N inputs is N steps
+  tall: compact gates stack with no free row between them and wire straight to the pins of a module, which are a step
+  apart too. With an even number of inputs the tip falls between two grid points, where no wire can end: the gate gives
+  its output on the point above and on the point below, and draws the short way from its tip to the ones in use. While
+  nothing takes the output, a wire dragged from the tip leaves by the point nearer to where it goes. A port that
+  touches one of the two points takes the output as a wire does, so a gate set right against two pins feeds both.
 - **World or local test**: on the unmodified main circuit, the editor shows the project as it runs in the world
   (Logisim colors: light green 1, dark green 0, blue unknown, red error, orange width mismatch). Once modified, inside
   a module, or with the test tool (W), it simulates your version locally and you can click input bits. The square in
@@ -111,10 +126,18 @@ uses the signal strength (0 to 15) as its value, which is why pins placed in the
 (1 to 32 can be set). Wider pins only pass their 4 lowest bits for now.
 
 **Timing**: on every game tick, each project reads all its loaded input IO blocks, lets the circuit settle (and
-advances its clocks), then writes its output IO blocks. A loop through the world therefore takes one tick. A project with
-no loaded IO and no open editor does not run, and leaves memory after a minute.
+advances its clocks and delays), then writes its output IO blocks. A loop through the world therefore takes one tick. A
+project with no loaded IO and no open editor does not run, and leaves memory after a minute.
 
-**Limits**: an IO only counts while its chunk is loaded. An IO destroyed by an explosion is lost.
+**Delay**: the one component Logisim does not have. Its output takes the value of its input once the input has held it
+for a number of ticks: "Ticks before 1" to turn on, "Ticks before 0" to turn off (0 to 24,000 each, 20 by default, that
+is one second). A change that does not last that long never shows, so it also filters short pulses, and makes a clock
+when looped through a NOT gate. In the world the wait is exact: a lever read at one game tick changes the output that
+many game ticks later. A bus is delayed as one number (off at 0, on otherwise), so the output never shows a value the
+input did not send. A file that uses it names the library `#LogiCraft`, which Logisim does not know: that file no longer
+opens whole there, and opens again once the delay is removed.
+
+**Limits**: an IO only counts while its chunk is loaded.
 
 ### Supported Logisim components
 
@@ -125,6 +148,8 @@ no loaded IO and no open editor does not run, and leaves memory after a minute.
 - **Memory**: D, T, J-K and S-R flip-flops, Register, Counter
 - **I/O**: LED, 7-Segment Display, Hex Digit Display (passive displays), Button (always released)
 - Subcircuits (default and custom appearance), files from older Logisim versions (before 2.6.3)
+- **LogiCraft's own**: Delay (see above), and gates of size 20: Logisim refuses that size, names the gate and opens
+  the circuit without it
 
 Not yet: RAM, ROM, Shift Register, Random, Priority Encoder, BitSelector, BitAdder, BitFinder, Transistor, Joystick,
 Keyboard, TTY, DotMatrix, and `.circ` libraries outside the project. Loading stops with a message naming the component.

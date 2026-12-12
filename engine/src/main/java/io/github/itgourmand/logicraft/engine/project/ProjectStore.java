@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
@@ -96,17 +97,44 @@ public final class ProjectStore {
     public synchronized Project create(String requestedName, Map<String, String> modules) throws ProjectException {
         scanIfNeeded();
         String name = availableName(requestedName, null);
-        Path folder = root.resolve(name);
+        Project project = new Project(UUID.randomUUID(), name, folderNamed(name), 1);
         try {
             Files.createDirectories(root);
-            Files.createDirectory(folder);
-            Project project = new Project(UUID.randomUUID(), name, folder, 1);
+            Files.createDirectory(project.folder());
+        } catch (IOException failure) {
+            throw new ProjectException("logicraft.project.error.io", String.valueOf(failure.getMessage()));
+        }
+        try {
             writeProperties(project);
             projects.put(project.id(), project);
             writeModules(project.id(), modules);
             return project;
         } catch (IOException failure) {
+            discardHalfCreated(project);
             throw new ProjectException("logicraft.project.error.io", String.valueOf(failure.getMessage()));
+        } catch (ProjectException refused) {
+            discardHalfCreated(project);
+            throw refused;
+        }
+    }
+
+    // The folder was created empty a moment ago, so everything in it is this project's own.
+    private void discardHalfCreated(Project project) {
+        projects.remove(project.id());
+        knownModules.remove(project.id());
+        try (Stream<Path> files = Files.walk(project.folder())) {
+            for (Path path : files.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);
+        } catch (IOException leftBehind) {
+            // The next scan shows what is left as a project without circuits, which the player can delete.
+        }
+    }
+
+    // A server whose system language is not set to UTF-8 cannot name a folder with accents or other alphabets.
+    private Path folderNamed(String name) throws ProjectException {
+        try {
+            return root.resolve(name);
+        } catch (InvalidPathException unusable) {
+            throw new ProjectException("logicraft.project.error.bad_name", name);
         }
     }
 
@@ -114,7 +142,7 @@ public final class ProjectStore {
         Project project = existing(id);
         String name = availableName(requestedName, id);
         if (name.equals(project.name())) return project;
-        Path target = root.resolve(name);
+        Path target = folderNamed(name);
         try {
             if (ProjectFiles.sameName(name, project.name())) {
                 Path step = root.resolve(project.name() + ".renaming-" + UUID.randomUUID());
@@ -215,6 +243,8 @@ public final class ProjectStore {
             knownModules.put(id, kept);
         } catch (IOException failure) {
             throw new ProjectException("logicraft.project.error.io", String.valueOf(failure.getMessage()));
+        } catch (InvalidPathException unusable) {
+            throw new ProjectException("logicraft.project.error.bad_name", String.valueOf(unusable.getInput()));
         }
     }
 
@@ -239,7 +269,7 @@ public final class ProjectStore {
             }
         }
         boolean ownFolder = renaming != null && ProjectFiles.sameName(name, projects.get(renaming).name());
-        if (Files.exists(root.resolve(name)) && !ownFolder) throw new ProjectException("logicraft.project.error.name_taken", name);
+        if (Files.exists(folderNamed(name)) && !ownFolder) throw new ProjectException("logicraft.project.error.name_taken", name);
         return name;
     }
 
@@ -281,6 +311,8 @@ public final class ProjectStore {
             } catch (IOException | RuntimeException unreadable) {
                 Project previous = previousByFolder.get(folder);
                 if (previous != null) found.putIfAbsent(previous.id(), previous);
+                // Which project this folder holds is unknown: nothing may be taken for deleted until it reads again.
+                else healthy = false;
             }
         }
         projects.clear();

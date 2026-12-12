@@ -1,5 +1,6 @@
 package io.github.itgourmand.logicraft.engine.editor.ui;
 
+import io.github.itgourmand.logicraft.engine.catalog.GateModels;
 import io.github.itgourmand.logicraft.engine.circ.CircProject.CircComponent;
 import io.github.itgourmand.logicraft.engine.circ.CircProject.CircWire;
 import io.github.itgourmand.logicraft.engine.editor.Box;
@@ -7,6 +8,7 @@ import io.github.itgourmand.logicraft.engine.editor.CircuitDocument;
 import io.github.itgourmand.logicraft.engine.editor.ComponentGeometry;
 import io.github.itgourmand.logicraft.engine.editor.ComponentKind;
 import io.github.itgourmand.logicraft.engine.editor.ComponentPalette;
+import io.github.itgourmand.logicraft.engine.editor.TwoPointOutput;
 import io.github.itgourmand.logicraft.engine.geometry.Facing;
 import io.github.itgourmand.logicraft.engine.geometry.GridPoint;
 import io.github.itgourmand.logicraft.engine.simulation.LocationReading;
@@ -24,6 +26,8 @@ final class CircuitPainter {
 
     private static final int OUTLINE = 2;
     private static final int WIRE = 3;
+    /** Compact gates stack with no free row between them: each is drawn this much short of its bounds, above and below, so that two still show apart. */
+    private static final int COMPACT_GATE_MARGIN = 2;
     private static final float BACK_CURVE_CONTROL = 0.73f;
     private static final float FRONT_CURVE_CONTROL = 0.38f;
     private static final int TEXT_MARGIN = 2;
@@ -168,6 +172,12 @@ final class CircuitPainter {
                 painter.fill(left + 7, centerY + 2, left + 11, centerY + 3, ink);
                 labelBeside(component, bounds, facing, ink);
             }
+            case DELAY -> {
+                solid(bounds, paper);
+                outline(bounds, OUTLINE, ink);
+                delaySymbol(origin, facing, ink);
+                labelBelow(component, bounds, ink);
+            }
             case PROBE -> {
                 solid(bounds, paper);
                 outline(bounds, 1, ink);
@@ -290,41 +300,47 @@ final class CircuitPainter {
     private void gate(CircuitDocument document, CircComponent component, ComponentKind kind, Box bounds, Facing facing, int ink, int paper, boolean ghost) {
         String name = kind.logisimName();
         int size = ComponentGeometry.gateSize(component);
+        int margin = size == GateModels.COMPACT_SIZE ? COMPACT_GATE_MARGIN : 0;
+        int height = ComponentGeometry.gateHeight(component) - 2 * margin;
+        List<GridPoint> ports = document.portsOf(component);
+        int inputs = Math.min(ComponentGeometry.gateInputCount(component), ports.size() - 1);
         GateShapes shapes = new GateShapes(painter, component.location(), facing, row, OUTLINE);
+        float tip = rowOfTheTip(component, ports, inputs, shapes);
         if (name.endsWith("Parity")) {
-            int height = ComponentGeometry.gateHeight(component);
-            Box body = new Box(-size, -height / 2, size, height).rotate(Facing.EAST, facing).translate(component.location());
+            int length = ComponentGeometry.gateLength(component);
+            Box body = new Box(-length, Math.round(tip) - height / 2, length, height).rotate(Facing.EAST, facing).translate(component.location());
             solid(body, paper);
             outline(body, OUTLINE, ink);
-            centeredText(kind.symbol(), body.centerX(), body.centerY() - (body.height() > 30 ? 6 : 0), ink);
-            gateInputs(document, component, shapes, y -> -size, ink, paper, ghost);
+            fittedText(kind.symbol(), body.translate(0, body.height() > 30 ? -6 : 0), ink);
+            gateInputs(component, ports, inputs, shapes, y -> -length, ink, paper, ghost);
             labelBelow(component, bounds, ink);
             return;
         }
         boolean negatedOutput = name.startsWith("NAND") || name.startsWith("NOR") || name.startsWith("XNOR");
         boolean exclusive = name.startsWith("X");
         boolean curvedBack = exclusive || name.startsWith("OR") || name.startsWith("NOR");
-        int height = ComponentGeometry.gateHeight(component);
-        float half = size / 2f;
+        int bodyHeight = size - 2 * margin;
+        float half = bodyHeight / 2f;
         float front = negatedOutput ? -10 : 0;
         float bodyClip = negatedOutput ? front : Float.POSITIVE_INFINITY;
+        if (!ghost) joinTheTipToTheOutputPointsInUse(document, component, ports, shapes, tip);
         if (curvedBack) {
             shapes.outlined(new GateShapes.Profile() {
                 public float left(float y) {
-                    return front + backCurve(y, size);
+                    return front + backCurve(y - tip, size, bodyHeight);
                 }
 
                 public float right(float y) {
-                    return front + frontCurve(y, size);
+                    return front + frontCurve(y - tip, size, bodyHeight);
                 }
-            }, -half, half, bodyClip, ink, paper);
+            }, tip - half, tip + half, bodyClip, ink, paper);
             float shield = exclusive ? front - 10 : front;
-            if (exclusive) shapes.stroke(y -> shield + backCurve(y, size), -half, half, ink);
-            if (height > size) {
-                shapes.stroke(y -> shield + wing(y, size, height), -height / 2f, -half, ink);
-                shapes.stroke(y -> shield + wing(y, size, height), half, height / 2f, ink);
+            if (exclusive) shapes.stroke(y -> shield + backCurve(y - tip, size, bodyHeight), tip - half, tip + half, ink);
+            if (height > bodyHeight) {
+                shapes.stroke(y -> shield + wing(y - tip, size, bodyHeight, height), tip - height / 2f, tip - half, ink);
+                shapes.stroke(y -> shield + wing(y - tip, size, bodyHeight, height), tip + half, tip + height / 2f, ink);
             }
-            gateInputs(document, component, shapes, y -> shield + shieldCurve(y, size, height), ink, paper, ghost);
+            gateInputs(component, ports, inputs, shapes, y -> shield + shieldCurve(y - tip, size, bodyHeight, height), ink, paper, ghost);
         } else {
             shapes.outlined(new GateShapes.Profile() {
                 public float left(float y) {
@@ -332,23 +348,52 @@ final class CircuitPainter {
                 }
 
                 public float right(float y) {
-                    return front - half + (float) Math.sqrt(Math.max(0f, half * half - y * y));
+                    float fromTip = y - tip;
+                    return front - half + (float) Math.sqrt(Math.max(0f, half * half - fromTip * fromTip));
                 }
-            }, -half, half, bodyClip, ink, paper);
-            if (height > size) {
-                shapes.line(front - size + 1, -height / 2f, front - size + 1, -half - 1, OUTLINE, ink);
-                shapes.line(front - size + 1, half + 1, front - size + 1, height / 2f, OUTLINE, ink);
+            }, tip - half, tip + half, bodyClip, ink, paper);
+            if (height > bodyHeight) {
+                shapes.line(front - size + 1, tip - height / 2f, front - size + 1, tip - half - 1, OUTLINE, ink);
+                shapes.line(front - size + 1, tip + half + 1, front - size + 1, tip + height / 2f, OUTLINE, ink);
             }
-            gateInputs(document, component, shapes, y -> front - size, ink, paper, ghost);
+            gateInputs(component, ports, inputs, shapes, y -> front - size, ink, paper, ghost);
         }
-        if (negatedOutput) shapes.ring(-5, 0, 4, ink, paper);
+        if (negatedOutput) shapes.ring(-5, tip, 4, ink, paper);
         labelBelow(component, bounds, ink);
     }
 
+    /**
+     * How far the tip of the gate lies from its location, across its facing. A gate of Logisim has its tip on its
+     * location. A compact one has it in the middle of its inputs, which follow each other on the grid: with an even
+     * number of them that is between two rows.
+     */
+    private static float rowOfTheTip(CircComponent component, List<GridPoint> ports, int inputs, GateShapes shapes) {
+        if (ComponentGeometry.gateSize(component) != GateModels.COMPACT_SIZE || inputs < 1) return 0f;
+        return (shapes.toLocal(ports.get(1)).y() + shapes.toLocal(ports.get(inputs)).y()) / 2f;
+    }
+
+    /**
+     * A tip between two rows cannot be wired: the gate gives its output on the grid point of either side, and joins its
+     * tip to the ones in use. A parity gate needs no such line, both points being on the edge of its box.
+     */
+    private void joinTheTipToTheOutputPointsInUse(CircuitDocument document, CircComponent component, List<GridPoint> ports, GateShapes shapes, float tip) {
+        TwoPointOutput output = ComponentGeometry.twoPointOutput(component, ports).orElse(null);
+        if (output == null) return;
+        if (document.isPortConnected(output.first())) joinTheTipTo(output.first(), shapes, tip);
+        if (document.isPortConnected(output.second())) joinTheTipTo(output.second(), shapes, tip);
+    }
+
+    /** Like a wire, the line goes half its thickness past the point, so that it meets the wire that leaves from there squarely. */
+    private void joinTheTipTo(GridPoint outputPoint, GateShapes shapes, float tip) {
+        float pointRow = shapes.toLocal(outputPoint).y();
+        float pastThePoint = pointRow + Math.signum(pointRow - tip) * WIRE / 2f;
+        shapes.line(0, tip, 0, pastThePoint, WIRE, EditorColors.of(values.at(outputPoint)));
+    }
+
     /** Draws the line from each input to where it meets the gate, and the bubble of an input that is negated. */
-    private void gateInputs(CircuitDocument document, CircComponent component, GateShapes shapes, GateShapes.Curve meetsGate, int ink, int paper, boolean ghost) {
-        List<GridPoint> ports = document.portsOf(component);
-        for (int port = 1; port < ports.size(); port++) {
+    private void gateInputs(CircComponent component, List<GridPoint> ports, int inputs, GateShapes shapes, GateShapes.Curve meetsGate,
+                            int ink, int paper, boolean ghost) {
+        for (int port = 1; port <= inputs; port++) {
             GridPoint input = ports.get(port);
             GridPoint local = shapes.toLocal(input);
             float meeting = meetsGate.x(local.y());
@@ -365,6 +410,15 @@ final class CircuitPainter {
         GateShapes shapes = new GateShapes(painter, component.location(), facing, row, OUTLINE);
         shapes.outlined(GateShapes.triangle(back, tip, halfHeight), -halfHeight, halfHeight, negated ? tip : Float.POSITIVE_INFINITY, ink, paper);
         if (negated) shapes.ring(tip / 2f, 0, -tip / 2f - 1, ink, paper);
+    }
+
+    /** A dial, then the arrow of what comes out of it late. */
+    private void delaySymbol(GridPoint origin, Facing facing, int ink) {
+        GateShapes thin = new GateShapes(painter, origin, facing, row, 1);
+        thin.ring(-20, 0, 5.5f, ink, 0);
+        thin.line(-20, -3.5f, -20, 0.5f, 1, ink);
+        thin.line(-20.5f, 0, -17, 0, 1, ink);
+        thin.outlined(GateShapes.triangle(-10, -4, 4), -4, 4, Float.POSITIVE_INFINITY, ink, ink);
     }
 
     private void controlledBuffer(CircuitDocument document, CircComponent component, Facing facing, int ink, int paper, boolean ghost) {
@@ -384,28 +438,28 @@ final class CircuitPainter {
     }
 
     /** The concave back of an OR gate, from its top corner to its bottom one. */
-    private static float backCurve(float y, int size) {
-        float t = Math.max(0f, Math.min(1f, y / size + 0.5f));
-        return -size + 2 * t * (1 - t) * size * (1 - BACK_CURVE_CONTROL);
+    private static float backCurve(float y, int length, int bodyHeight) {
+        float t = Math.max(0f, Math.min(1f, y / bodyHeight + 0.5f));
+        return -length + 2 * t * (1 - t) * length * (1 - BACK_CURVE_CONTROL);
     }
 
     /** The two curves of an OR gate that meet at its output. */
-    private static float frontCurve(float y, int size) {
-        float share = Math.min(1f, 2 * Math.abs(y) / size);
+    private static float frontCurve(float y, int length, int bodyHeight) {
+        float share = Math.min(1f, 2 * Math.abs(y) / bodyHeight);
         float t = 1 - (float) Math.sqrt(1 - share);
-        return -size * (2 * FRONT_CURVE_CONTROL * t * (1 - t) + t * t);
+        return -length * (2 * FRONT_CURVE_CONTROL * t * (1 - t) + t * t);
     }
 
     /** The back of an OR gate goes on past its body to reach inputs that lie beyond it. */
-    private static float wing(float y, int size, int height) {
-        float wingHeight = (height - size) / 2f;
+    private static float wing(float y, int length, int bodyHeight, int height) {
+        float wingHeight = (height - bodyHeight) / 2f;
         float bulge = Math.min(20f, wingHeight / 4f);
         float t = Math.max(0f, Math.min(1f, (height / 2f - Math.abs(y)) / wingHeight));
-        return -size + 2 * t * (1 - t) * bulge;
+        return -length + 2 * t * (1 - t) * bulge;
     }
 
-    private static float shieldCurve(float y, int size, int height) {
-        return Math.abs(y) <= size / 2f || height <= size ? backCurve(y, size) : wing(y, size, height);
+    private static float shieldCurve(float y, int length, int bodyHeight, int height) {
+        return Math.abs(y) <= bodyHeight / 2f || height <= bodyHeight ? backCurve(y, length, bodyHeight) : wing(y, length, bodyHeight, height);
     }
 
     private void splitter(CircuitDocument document, CircComponent component, Facing facing, boolean ghost) {
@@ -454,9 +508,20 @@ final class CircuitPainter {
     }
 
     private void ports(CircuitDocument document, CircComponent component, boolean ghost) {
-        for (GridPoint port : document.portsOf(component)) {
-            dot(port, 2, ghost ? EditorColors.GHOST : EditorColors.of(values.at(port)));
+        List<GridPoint> ports = document.portsOf(component);
+        GridPoint unusedOutputPoint = ghost ? null : unusedOutputPoint(document, component, ports);
+        for (GridPoint port : ports) {
+            if (!port.equals(unusedOutputPoint)) dot(port, 2, ghost ? EditorColors.GHOST : EditorColors.of(values.at(port)));
         }
+    }
+
+    /** Once the output of a compact gate is taken from one of its two points, the other one is left out of the picture. */
+    private static GridPoint unusedOutputPoint(CircuitDocument document, CircComponent component, List<GridPoint> ports) {
+        TwoPointOutput output = ComponentGeometry.twoPointOutput(component, ports).orElse(null);
+        if (output == null) return null;
+        boolean firstInUse = document.isPortConnected(output.first());
+        boolean secondInUse = document.isPortConnected(output.second());
+        return firstInUse == secondInUse ? null : firstInUse ? output.second() : output.first();
     }
 
     private void labelBeside(CircComponent component, Box bounds, Facing facing, int ink) {

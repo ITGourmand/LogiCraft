@@ -9,5 +9,8 @@ public interface ElementContext {
 
     void drive(int portIndex, LogicValue value, int delay);
 
+    /** The tick that is passing. A component that waits compares it with the tick at which its wait began. */
+    long currentTick();
+
     SimulationOptions options();
 }

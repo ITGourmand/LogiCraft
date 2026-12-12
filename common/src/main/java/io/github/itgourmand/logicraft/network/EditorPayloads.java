@@ -2,6 +2,7 @@ package io.github.itgourmand.logicraft.network;
 
 import io.github.itgourmand.logicraft.LogiCraft;
 import io.github.itgourmand.logicraft.engine.editor.transfer.ChunkedTransfer;
+import io.github.itgourmand.logicraft.engine.text.WholeCharacters;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -133,8 +134,9 @@ public final class EditorPayloads {
         private void write(RegistryFriendlyByteBuf buffer) {
             buffer.writeBlockPos(target);
             buffer.writeVarInt(action);
-            buffer.writeUtf(first, MAXIMUM_TEXT);
-            buffer.writeUtf(second, MAXIMUM_TEXT);
+            // Writing a longer text would throw and close the connection, and a pin of a Logisim file can have a label of any length.
+            buffer.writeUtf(WholeCharacters.first(first, MAXIMUM_TEXT), MAXIMUM_TEXT);
+            buffer.writeUtf(WholeCharacters.first(second, MAXIMUM_TEXT), MAXIMUM_TEXT);
             buffer.writeVarInt(number);
         }
 

@@ -24,8 +24,11 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 
+import java.util.List;
 import java.util.Map;
 
 public class PortBlock extends Block implements EntityBlock {
@@ -69,6 +72,11 @@ public class PortBlock extends Block implements EntityBlock {
         return true;
     }
 
+    // Like a block of redstone: what powers an IO is read by that IO alone, never handed to the blocks around it.
+    public static boolean neverPassesPowerOn(BlockState state, BlockGetter level, BlockPos position) {
+        return false;
+    }
+
     // The direction points from the asking block towards this port, so the touched face is its opposite.
     @Override
     protected int getSignal(BlockState state, BlockGetter level, BlockPos position, Direction direction) {
@@ -106,11 +114,10 @@ public class PortBlock extends Block implements EntityBlock {
         return InteractionResult.SUCCESS;
     }
 
+    // The IO keeps its link whatever breaks it: a player, an explosion, a command.
     @Override
-    public BlockState playerWillDestroy(Level level, BlockPos position, BlockState state, Player player) {
-        if (!level.isClientSide() && !player.isCreative() && level.getBlockEntity(position) instanceof PortBlockEntity port) {
-            popResource(level, position, port.toItemStack());
-        }
-        return super.playerWillDestroy(level, position, state, player);
+    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder parameters) {
+        BlockEntity broken = parameters.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
+        return List.of(broken instanceof PortBlockEntity port ? port.toItemStack() : new ItemStack(LogiCraftContent.PORT_ITEM));
     }
 }

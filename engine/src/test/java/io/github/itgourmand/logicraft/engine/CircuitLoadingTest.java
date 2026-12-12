@@ -4,8 +4,11 @@ import io.github.itgourmand.logicraft.engine.simulation.CircuitDefinition;
 import io.github.itgourmand.logicraft.engine.simulation.CircuitLoadException;
 import io.github.itgourmand.logicraft.engine.simulation.CircuitSimulation;
 import io.github.itgourmand.logicraft.engine.simulation.PinDescriptor;
+import io.github.itgourmand.logicraft.engine.simulation.SimulationOptions;
 import io.github.itgourmand.logicraft.engine.value.LogicValue;
 import org.junit.jupiter.api.Test;
+
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -71,6 +74,30 @@ class CircuitLoadingTest {
         simulation.setInput(enable, LogicValue.TRUE);
         assertEquals(CircuitSimulation.PropagationOutcome.OSCILLATING, simulation.propagate());
         assertTrue(simulation.isOscillating());
+    }
+
+    @Test
+    void aFileCannotAskForSoManyStepsThatAnOscillationFreezesTheGame() throws CircuitLoadException {
+        assertEquals(SimulationOptions.MAXIMUM_OSCILLATION_STEP_LIMIT,
+                SimulationOptions.fromProjectOptions(Map.of("simlimit", "2000000000")).oscillationStepLimit(), "checked first: without it the loop below would never end");
+        String circuit = HEADER + """
+                  <options><a name="simlimit" val="2000000000"/></options>
+                  <circuit name="main">
+                    <comp lib="1" loc="(300,200)" name="AND Gate"><a name="inputs" val="2"/></comp>
+                    <comp lib="0" loc="(250,180)" name="Pin"><a name="label" val="EN"/></comp>
+                    <comp lib="1" loc="(250,220)" name="NOT Gate"><a name="facing" val="west"/></comp>
+                    <wire from="(300,200)" to="(300,220)"/>
+                    <wire from="(280,220)" to="(300,220)"/>
+                  </circuit>
+                </project>
+                """;
+        CircuitDefinition definition = CircuitDefinition.load(circuit);
+        CircuitSimulation simulation = definition.newSimulation();
+        PinDescriptor enable = definition.findPin("EN").orElseThrow();
+        simulation.setInput(enable, LogicValue.FALSE);
+        assertEquals(CircuitSimulation.PropagationOutcome.STABLE, simulation.propagate());
+        simulation.setInput(enable, LogicValue.TRUE);
+        assertEquals(CircuitSimulation.PropagationOutcome.OSCILLATING, simulation.propagate(), "after the most steps Logisim offers, whatever the file asks");
     }
 
     @Test

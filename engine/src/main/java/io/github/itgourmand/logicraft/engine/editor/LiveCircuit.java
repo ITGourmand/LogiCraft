@@ -91,7 +91,7 @@ public final class LiveCircuit {
 
     public void tick() {
         if (simulation == null) return;
-        simulation.tickClocks();
+        simulation.advanceOneTick();
         propagate();
     }
 
