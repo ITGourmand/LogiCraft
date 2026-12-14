@@ -1,7 +1,9 @@
 package io.github.itgourmand.logicraft.engine.editor;
 
 import io.github.itgourmand.logicraft.engine.catalog.GateModels;
+import io.github.itgourmand.logicraft.engine.catalog.MinimalVariant;
 import io.github.itgourmand.logicraft.engine.catalog.TimingModels;
+import io.github.itgourmand.logicraft.engine.simulation.SubcircuitPortLayout;
 import io.github.itgourmand.logicraft.engine.circ.CircProject;
 import io.github.itgourmand.logicraft.engine.circ.CircProject.CircComponent;
 import io.github.itgourmand.logicraft.engine.editor.AttributeSpec.Choice;
@@ -30,6 +32,7 @@ public final class ComponentPalette {
     private static final AttributeSpec SELECT_LOCATION = new Choice("selloc", List.of("bl", "tr"));
     private static final AttributeSpec TRIGGER = new Choice("trigger", List.of("rising", "falling", "high", "low"));
     private static final AttributeSpec EDGE_TRIGGER = new Choice("trigger", List.of("rising", "falling"));
+    private static final AttributeSpec MINIMAL = new Toggle(MinimalVariant.ATTRIBUTE);
 
     public static final ComponentKind INPUT_PIN = kind("input_pin", Category.WIRING, "#Wiring", "Pin", Shape.PIN, "",
             attributes("facing", "east", "width", String.valueOf(DEFAULT_PORT_WIDTH), "tristate", "false", "output", "false", "labelloc", "west"),
@@ -89,11 +92,11 @@ public final class ComponentPalette {
             kind("decoder", Category.PLEXERS, "#Plexers", "Decoder", Shape.DECODER, "DEC",
                     attributes("facing", "east", "select", "1", "enable", "false", "selloc", "bl"), FACING, SELECT, ENABLE, SELECT_LOCATION),
 
-            arithmetic("adder", "Adder", "+"),
-            arithmetic("subtractor", "Subtractor", "-"),
-            arithmetic("multiplier", "Multiplier", "×"),
-            arithmetic("divider", "Divider", "÷"),
-            arithmetic("negator", "Negator", "-x"),
+            arithmetic("adder", "Adder", "+", WIDTH, MINIMAL),
+            arithmetic("subtractor", "Subtractor", "-", WIDTH, MINIMAL),
+            arithmetic("multiplier", "Multiplier", "×", WIDTH, MINIMAL),
+            arithmetic("divider", "Divider", "÷", WIDTH, MINIMAL),
+            arithmetic("negator", "Negator", "-x", WIDTH),
             kind("comparator", Category.ARITHMETIC, "#Arithmetic", "Comparator", Shape.BOX, "<=>",
                     attributes("width", "8", "mode", "twosComplement"), WIDTH, new Choice("mode", List.of("twosComplement", "unsigned"))),
             kind("shifter", Category.ARITHMETIC, "#Arithmetic", "Shifter", Shape.BOX, "<<",
@@ -104,10 +107,10 @@ public final class ComponentPalette {
             flipFlop("jk_flip_flop", "J-K Flip-Flop", "JK"),
             flipFlop("sr_flip_flop", "S-R Flip-Flop", "SR"),
             kind("register", Category.MEMORY, "#Memory", "Register", Shape.BOX, "reg",
-                    attributes("width", "8", "trigger", "rising", "label", ""), WIDTH, TRIGGER, LABEL),
+                    attributes("width", "8", "trigger", "rising", "label", ""), WIDTH, TRIGGER, MINIMAL, LABEL),
             kind("counter", Category.MEMORY, "#Memory", "Counter", Shape.BOX, "ctr",
                     attributes("width", "8", "max", "0xff", "ongoal", "wrap", "trigger", "rising", "label", ""),
-                    WIDTH, new HexValue("max", "width"), new Choice("ongoal", List.of("wrap", "stay", "continue", "load")), EDGE_TRIGGER, LABEL),
+                    WIDTH, new HexValue("max", "width"), new Choice("ongoal", List.of("wrap", "stay", "continue", "load")), EDGE_TRIGGER, MINIMAL, LABEL),
 
             kind("led", Category.INPUT_OUTPUT, "#I/O", "LED", Shape.LED, "", attributes("facing", "west", "label", ""), FACING, LABEL),
             kind("hex_digit", Category.INPUT_OUTPUT, "#I/O", "Hex Digit Display", Shape.HEX_DIGIT, "", attributes()),
@@ -117,6 +120,11 @@ public final class ComponentPalette {
             new Text("text", 64));
     private static final ComponentKind BUTTON = kind("button", Category.INPUT_OUTPUT, "#I/O", "Button", Shape.BUTTON, "",
             attributes("facing", "east"), FACING);
+
+    /** The size of a module instance that keeps Logisim's layout; the attribute is then left out of the file. */
+    public static final String LOGISIM_LAYOUT = "logisim";
+    public static final ComponentKind MODULE = kind("module", Category.WIRING, null, "", Shape.SUBCIRCUIT, "",
+            attributes("facing", "east", "size", LOGISIM_LAYOUT), FACING, moduleSize());
 
     private ComponentPalette() {
     }
@@ -157,12 +165,23 @@ public final class ComponentPalette {
                 attributes("facing", "east", "width", "1", "size", "50", "inputs", "2"), List.copyOf(specs));
     }
 
-    private static ComponentKind arithmetic(String id, String logisimName, String symbol) {
-        return kind(id, Category.ARITHMETIC, "#Arithmetic", logisimName, Shape.BOX, symbol, attributes("width", "8"), WIDTH);
+    private static AttributeSpec moduleSize() {
+        List<String> values = new ArrayList<>(List.of(LOGISIM_LAYOUT));
+        for (int length : SubcircuitPortLayout.COMPACT_LENGTHS) values.add(String.valueOf(length));
+        return new Choice("size", List.copyOf(values));
+    }
+
+    /** What the attribute panel edits on an instance of a module, which the list does not offer to place. */
+    public static ComponentKind editedKindOf(CircComponent component) {
+        return component.isLocalSubcircuit() ? MODULE : kindOf(component);
+    }
+
+    private static ComponentKind arithmetic(String id, String logisimName, String symbol, AttributeSpec... editable) {
+        return kind(id, Category.ARITHMETIC, "#Arithmetic", logisimName, Shape.BOX, symbol, attributes("width", "8"), editable);
     }
 
     private static ComponentKind flipFlop(String id, String logisimName, String symbol) {
-        return kind(id, Category.MEMORY, "#Memory", logisimName, Shape.FLIP_FLOP, symbol, attributes("trigger", "rising", "label", ""), TRIGGER, LABEL);
+        return kind(id, Category.MEMORY, "#Memory", logisimName, Shape.FLIP_FLOP, symbol, attributes("trigger", "rising", "label", ""), TRIGGER, MINIMAL, LABEL);
     }
 
     private static ComponentKind kind(String id, Category category, String library, String logisimName, Shape shape, String symbol,

@@ -59,7 +59,14 @@ final class MemoryModels {
         ports.add(PortSpec.at(-10, 30, 1));
         ports.add(PortSpec.at(-30, 30, 1));
         ports.add(PortSpec.at(-20, 30, 1));
-        return new ComponentModel.Active(List.copyOf(ports), () -> new FlipFlopBehaviour(kind, dataInputs, trigger));
+        ComponentModel.Active full = new ComponentModel.Active(List.copyOf(ports), () -> new FlipFlopBehaviour(kind, dataInputs, trigger));
+        if (!MinimalVariant.isChosen(attributes)) return full;
+        // Q̄ is a NOT away, the clock of a T flip-flop is its only input: toggling on each edge.
+        return switch (kind) {
+            case T -> MinimalVariant.keeping(full, 0, LogicValue.TRUE, 1, 2);
+            case D -> MinimalVariant.keeping(full, 0, 1, 2);
+            case JK, SR -> MinimalVariant.keeping(full, 0, 1, 2, 3);
+        };
     }
 
     private static final class FlipFlopBehaviour implements ComponentBehaviour {
@@ -128,7 +135,8 @@ final class MemoryModels {
         List<PortSpec> ports = List.of(
                 PortSpec.at(0, 0, width), PortSpec.at(-30, 0, width),
                 PortSpec.at(-20, 20, 1), PortSpec.at(-10, 20, 1), PortSpec.at(-30, 10, 1));
-        return new ComponentModel.Active(ports, () -> new RegisterBehaviour(width, trigger));
+        ComponentModel.Active full = new ComponentModel.Active(ports, () -> new RegisterBehaviour(width, trigger));
+        return MinimalVariant.isChosen(attributes) ? MinimalVariant.keeping(full, 0, 1, 2) : full;
     }
 
     private static final class RegisterBehaviour implements ComponentBehaviour {
@@ -168,7 +176,8 @@ final class MemoryModels {
                 PortSpec.at(-20, 20, 1), PortSpec.at(-10, 20, 1),
                 PortSpec.at(-30, -10, 1), PortSpec.at(-30, 10, 1),
                 PortSpec.at(0, 10, 1));
-        return new ComponentModel.Active(ports, () -> new CounterBehaviour(width, maximum, onGoal, trigger));
+        ComponentModel.Active full = new ComponentModel.Active(ports, () -> new CounterBehaviour(width, maximum, onGoal, trigger));
+        return MinimalVariant.isChosen(attributes) ? MinimalVariant.keeping(full, 0, 2) : full;
     }
 
     private static final class CounterBehaviour implements ComponentBehaviour {

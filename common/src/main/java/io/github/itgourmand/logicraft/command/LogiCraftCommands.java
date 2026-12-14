@@ -7,6 +7,7 @@ import com.mojang.brigadier.context.CommandContext;
 import io.github.itgourmand.logicraft.LogiCraft;
 import io.github.itgourmand.logicraft.circuit.CircuitLibrary;
 import io.github.itgourmand.logicraft.engine.circ.CircFormatException;
+import io.github.itgourmand.logicraft.engine.project.CircuitFileImport;
 import io.github.itgourmand.logicraft.engine.project.ProjectFiles;
 import io.github.itgourmand.logicraft.engine.project.ProjectStore;
 import io.github.itgourmand.logicraft.platform.Services;
@@ -95,7 +96,7 @@ public final class LogiCraftCommands {
         String fileName = StringArgumentType.getString(context, "file").strip();
         LogiCraftServer world = world(context.getSource());
         try {
-            ProjectFiles.Loaded loaded = ProjectFiles.assemble(Map.of(ProjectFiles.MAIN, CircuitLibrary.readImportFile(fileName)));
+            ProjectFiles.Loaded loaded = ProjectFiles.assemble(CircuitFileImport.withLibraries(fileName, CircuitLibrary::readImportFile));
             Map<String, String> files = ProjectFiles.write(loaded.project(), loaded.originalXml());
             String stem = fileName.substring(0, fileName.length() - ProjectFiles.EXTENSION.length());
             ProjectStore.Project project = world.store().create(world.freeProjectName(stem), files);

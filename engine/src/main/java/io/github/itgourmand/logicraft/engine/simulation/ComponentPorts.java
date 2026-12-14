@@ -48,7 +48,7 @@ public final class ComponentPorts {
         List<SubcircuitPortLayout.ChildPin> childPins = child.isEmpty() ? null : childPins(child.get());
         if (childPins == null) return List.of();
         List<GridPoint> offsets = new ArrayList<>();
-        for (SubcircuitPortLayout.PlacedPort placed : SubcircuitPortLayout.portsFor(childPins, child.get().customAppearance(), subcircuit.facing())) {
+        for (SubcircuitPortLayout.PlacedPort placed : SubcircuitPortLayout.portsFor(childPins, child.get().customAppearance(), subcircuit.facing(), subcircuit.compactLength())) {
             offsets.add(placed.offset());
         }
         return offsets;
@@ -66,7 +66,7 @@ public final class ComponentPorts {
         Optional<CircCircuit> child = project.findCircuit(subcircuit.circuitName());
         List<SubcircuitPortLayout.ChildPin> childPins = child.isEmpty() ? null : childPins(child.get());
         if (childPins == null) return Optional.empty();
-        return Optional.ofNullable(SubcircuitPortLayout.defaultBody(childPins, child.get().customAppearance(), subcircuit.facing()));
+        return Optional.ofNullable(SubcircuitPortLayout.defaultBody(childPins, child.get().customAppearance(), subcircuit.facing(), subcircuit.compactLength()));
     }
 
     private static List<SubcircuitPortLayout.ChildPin> childPins(CircCircuit child) {

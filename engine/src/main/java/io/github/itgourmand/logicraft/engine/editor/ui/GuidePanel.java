@@ -1,5 +1,6 @@
 package io.github.itgourmand.logicraft.engine.editor.ui;
 
+import io.github.itgourmand.logicraft.engine.catalog.MinimalVariant;
 import io.github.itgourmand.logicraft.engine.circ.CircProject;
 import io.github.itgourmand.logicraft.engine.circ.CircProject.CircComponent;
 import io.github.itgourmand.logicraft.engine.editor.AttributeSpec;
@@ -154,6 +155,9 @@ final class GuidePanel {
         renderPreview(painter, pageLeft, lineY, pageRight, lineY + previewHeight);
         lineY += previewHeight + 6;
         lineY = renderParagraph(painter, host.translate("logicraft.guide." + selected.id()), pageLeft, lineY, pageWidth, EditorColors.PANEL_TEXT) + 4;
+        if (selected.attribute(MinimalVariant.ATTRIBUTE).isPresent()) {
+            lineY = renderParagraph(painter, host.translate("logicraft.guide.minimal." + selected.id()), pageLeft, lineY, pageWidth, EditorColors.PANEL_TEXT) + 4;
+        }
         List<String> settings = new ArrayList<>();
         for (AttributeSpec spec : selected.editableAttributes()) settings.add(host.translate("logicraft.attribute." + spec.name()));
         if (!settings.isEmpty()) {

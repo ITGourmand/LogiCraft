@@ -45,7 +45,7 @@ public class ProjectModelTest {
         return model;
     }
 
-    static void assertAdds(CircuitDefinition definition) {
+    public static void assertAdds(CircuitDefinition definition) {
         CircuitSimulation simulation = definition.newSimulation();
         for (int first = 0; first <= 1; first++) {
             for (int second = 0; second <= 1; second++) {

@@ -26,26 +26,31 @@ final class ArithmeticModels {
                 PortSpec.at(-20, 20, lowerWidth));
     }
 
+    /** Without the carry, borrow or upper half: A and B in, the result out. */
+    private static ComponentModel minimalWhenChosen(AttributeReader attributes, ComponentModel.Active full) {
+        return MinimalVariant.isChosen(attributes) ? MinimalVariant.keeping(full, INPUT_A, INPUT_B, OUTPUT) : full;
+    }
+
     static ComponentModel adder(AttributeReader attributes) {
         int width = attributes.bitWidth("width", 8);
-        return new ComponentModel.Active(twoOperandPorts(width, 1, 1), () -> context -> {
+        return minimalWhenChosen(attributes, new ComponentModel.Active(twoOperandPorts(width, 1, 1), () -> context -> {
             LogicValue[] sum = computeSum(width, context.port(INPUT_A), context.port(INPUT_B), context.port(UPPER_PORT));
             int delay = width + 2;
             context.drive(OUTPUT, sum[0], delay);
             context.drive(LOWER_PORT, sum[1], delay);
-        });
+        }));
     }
 
     static ComponentModel subtractor(AttributeReader attributes) {
         int width = attributes.bitWidth("width", 8);
-        return new ComponentModel.Active(twoOperandPorts(width, 1, 1), () -> context -> {
+        return minimalWhenChosen(attributes, new ComponentModel.Active(twoOperandPorts(width, 1, 1), () -> context -> {
             LogicValue borrowIn = context.port(UPPER_PORT);
             if (borrowIn == LogicValue.UNKNOWN || borrowIn.isNothing()) borrowIn = LogicValue.FALSE;
             LogicValue[] sum = computeSum(width, context.port(INPUT_A), context.port(INPUT_B).not(), borrowIn.not());
             int delay = width + 4;
             context.drive(OUTPUT, sum[0], delay);
             context.drive(LOWER_PORT, sum[1].not(), delay);
-        });
+        }));
     }
 
     static LogicValue[] computeSum(int width, LogicValue a, LogicValue b, LogicValue carryIn) {
@@ -83,7 +88,7 @@ final class ArithmeticModels {
 
     static ComponentModel multiplier(AttributeReader attributes) {
         int width = attributes.bitWidth("width", 8);
-        return new ComponentModel.Active(twoOperandPorts(width, width, width), () -> context -> {
+        return minimalWhenChosen(attributes, new ComponentModel.Active(twoOperandPorts(width, width, width), () -> context -> {
             LogicValue a = context.port(INPUT_A);
             LogicValue b = context.port(INPUT_B);
             LogicValue carryIn = context.port(UPPER_PORT);
@@ -117,7 +122,7 @@ final class ArithmeticModels {
             int delay = width * (width + 2);
             context.drive(OUTPUT, product, delay);
             context.drive(LOWER_PORT, upper, delay);
-        });
+        }));
     }
 
     private static int firstUndefined(LogicValue[] bits) {
@@ -142,7 +147,7 @@ final class ArithmeticModels {
 
     static ComponentModel divider(AttributeReader attributes) {
         int width = attributes.bitWidth("width", 8);
-        return new ComponentModel.Active(twoOperandPorts(width, width, width), () -> context -> {
+        return minimalWhenChosen(attributes, new ComponentModel.Active(twoOperandPorts(width, width, width), () -> context -> {
             LogicValue a = context.port(INPUT_A);
             LogicValue b = context.port(INPUT_B);
             LogicValue upper = context.port(UPPER_PORT);
@@ -171,7 +176,7 @@ final class ArithmeticModels {
             int delay = width * (width + 2);
             context.drive(OUTPUT, quotient, delay);
             context.drive(LOWER_PORT, remainder, delay);
-        });
+        }));
     }
 
     static ComponentModel negator(AttributeReader attributes) {

@@ -1,12 +1,14 @@
 package io.github.itgourmand.logicraft.engine.editor;
 
 import io.github.itgourmand.logicraft.engine.catalog.GateModels;
+import io.github.itgourmand.logicraft.engine.catalog.MinimalVariant;
 import io.github.itgourmand.logicraft.engine.catalog.TimingModels;
 import io.github.itgourmand.logicraft.engine.circ.CircProject;
 import io.github.itgourmand.logicraft.engine.circ.CircProject.CircComponent;
 import io.github.itgourmand.logicraft.engine.geometry.Facing;
 import io.github.itgourmand.logicraft.engine.geometry.GridPoint;
 import io.github.itgourmand.logicraft.engine.simulation.ComponentPorts;
+import io.github.itgourmand.logicraft.engine.simulation.SubcircuitPortLayout;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,8 +50,7 @@ public final class ComponentGeometry {
             case POWER -> new Box(0, -8, 15, 16).rotate(Facing.EAST, facing);
             case GROUND -> new Box(0, -8, 14, 16).rotate(Facing.EAST, facing);
             case BIT_EXTENDER -> new Box(-40, -20, 40, 40);
-            case BOX -> component.name().equals("Register") || component.name().equals("Counter")
-                    ? new Box(-30, -20, 30, 40) : new Box(-40, -20, 40, 40);
+            case BOX -> boxBounds(component);
             case GATE -> gateBounds(component, facing);
             case NOT_GATE -> {
                 int size = integer(component, "size", 30) == 20 ? 20 : 30;
@@ -71,7 +72,8 @@ public final class ComponentGeometry {
                 yield east.rotate(Facing.EAST, facing);
             }
             case DECODER -> decoderBounds(component, facing);
-            case FLIP_FLOP -> new Box(-40, -10, 40, 40);
+            case FLIP_FLOP -> !isMinimal(component) ? new Box(-40, -10, 40, 40)
+                    : component.name().startsWith("T ") ? new Box(-40, -10, 40, 20) : new Box(-40, -5, 40, 30);
             case LED -> new Box(0, -10, 20, 20).rotate(Facing.WEST, facing);
             case BUTTON -> new Box(-20, -10, 20, 20).rotate(Facing.EAST, facing);
             case HEX_DIGIT -> new Box(-15, -60, 40, 60);
@@ -169,6 +171,24 @@ public final class ComponentGeometry {
     public static boolean isCompactGate(CircComponent component) {
         ComponentKind kind = ComponentPalette.kindOf(component);
         return kind != null && kind.shape() == ComponentKind.Shape.GATE && gateSize(component) == GateModels.COMPACT_SIZE;
+    }
+
+    // Minimal, a box keeps its pins where Logisim puts them and loses the edge that held the others.
+    private static Box boxBounds(CircComponent component) {
+        boolean memory = component.name().equals("Register") || component.name().equals("Counter");
+        if (isMinimal(component)) return memory ? new Box(-30, -5, 30, 25) : new Box(-40, -15, 40, 30);
+        return memory ? new Box(-30, -20, 30, 40) : new Box(-40, -20, 40, 40);
+    }
+
+    /** Without its extra pins: its bounds, like those of a compact gate, follow the half cells around its pins. */
+    public static boolean isMinimal(CircComponent component) {
+        ComponentKind kind = ComponentPalette.kindOf(component);
+        return kind != null && kind.attribute(MinimalVariant.ATTRIBUTE).isPresent() && MinimalVariant.isChosen(component.attributes());
+    }
+
+    /** A module given a compact length fills the half cells around its rows, like a compact gate. */
+    public static boolean isCompactModule(CircComponent component) {
+        return component.isLocalSubcircuit() && SubcircuitPortLayout.compactLength(component.attributes().get("size")) > 0;
     }
 
     /** The two grid points on which the component gives its output, when it is a compact gate with an even number of inputs. */

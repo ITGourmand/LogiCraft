@@ -13,7 +13,8 @@ public interface EditorHost {
 
     List<String> localCircuitFiles();
 
-    String readLocalCircuit(String fileName) throws IOException;
+    /** A .circ file of the folder of imports, from its path in that folder: "adder.circ" or "library/adder.circ". */
+    String readLocalCircuit(String relativePath) throws IOException;
 
     String localCircuitFolder();
 
@@ -22,5 +23,13 @@ public interface EditorHost {
     }
 
     default void preferencesChanged(EditorPreferences preferences) {
+    }
+
+    /** Reads the color file again when the settings open, so a file edited by hand shows there. */
+    default void reloadColors() {
+    }
+
+    /** Keeps the colors chosen in the settings: the whole color file, every color written out. */
+    default void saveColors(String colorFileText) {
     }
 }

@@ -26,4 +26,9 @@ public interface Painter {
     void popTransform();
 
     void tooltip(List<String> lines, int mouseX, int mouseY);
+
+    /** How many of the screen's real pixels one unit of this painter covers, across and down. */
+    default int realPixelsPerUnit() {
+        return 1;
+    }
 }

@@ -1,5 +1,6 @@
 package io.github.itgourmand.logicraft.engine.editor.ui;
 
+import io.github.itgourmand.logicraft.engine.catalog.MinimalVariant;
 import io.github.itgourmand.logicraft.engine.circ.CircFormatException;
 import io.github.itgourmand.logicraft.engine.circ.CircProject.CircComponent;
 import io.github.itgourmand.logicraft.engine.circ.CircProject.CircWire;
@@ -18,14 +19,17 @@ import io.github.itgourmand.logicraft.engine.editor.transfer.EditorMessages;
 import io.github.itgourmand.logicraft.engine.editor.transfer.EditorMessages.LiveSnapshot;
 import io.github.itgourmand.logicraft.engine.editor.transfer.EditorMessages.OpenProject;
 import io.github.itgourmand.logicraft.engine.geometry.GridPoint;
+import io.github.itgourmand.logicraft.engine.project.CircuitFileImport;
 import io.github.itgourmand.logicraft.engine.simulation.LocationReading;
 import io.github.itgourmand.logicraft.engine.simulation.PinDescriptor;
+import io.github.itgourmand.logicraft.engine.simulation.SubcircuitPortLayout;
 import io.github.itgourmand.logicraft.engine.value.LogicValue;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -99,8 +103,6 @@ public final class EditorView implements ScreenView {
     private int frameX;
     private int frameY;
     private int sidebarWidth;
-    private static final int SETTINGS_FULLSCREEN_ROW = 15 + 13;
-    private static final int SETTINGS_HEIGHT = SETTINGS_FULLSCREEN_ROW + 13 + 2;
     private int attributeValueLeft = 60;
     private boolean laidOut;
     private final List<Button> buttons = new ArrayList<>();
@@ -130,7 +132,7 @@ public final class EditorView implements ScreenView {
     private String pendingConfirm;
     private long pendingConfirmUntil;
     private final GuidePanel guide;
-    private boolean showSettings;
+    private SettingsView settings;
     private List<String> openDialogFiles;
     private int openDialogScroll;
 
@@ -390,6 +392,16 @@ public final class EditorView implements ScreenView {
     }
 
     public void render(Painter screen, int mouseX, int mouseY, long nowMillis) {
+        if (settings == null) {
+            renderEditor(screen, mouseX, mouseY, nowMillis);
+            return;
+        }
+        renderEditor(screen, -1, -1, nowMillis);
+        settings.resize(screenWidth, screenHeight);
+        settings.render(screen, mouseX, mouseY, nowMillis);
+    }
+
+    private void renderEditor(Painter screen, int mouseX, int mouseY, long nowMillis) {
         if (frameX == 0 && frameY == 0) {
             renderInFrame(screen, mouseX, mouseY, nowMillis);
             return;
@@ -406,6 +418,7 @@ public final class EditorView implements ScreenView {
 
     private void renderInFrame(Painter painter, int mouseX, int mouseY, long nowMillis) {
         now = nowMillis;
+        viewport.usePixelsPerScreenUnit(painter.realPixelsPerUnit());
         lastMouseX = mouseX;
         lastMouseY = mouseY;
         refreshCaches();
@@ -419,7 +432,6 @@ public final class EditorView implements ScreenView {
         renderToolbar(painter, mouseX, mouseY);
         if (guide.isOpen()) guide.render(painter, canvasLeft(), canvasTop(), canvasRight(), canvasBottom(), mouseX, mouseY);
         renderBanner(painter);
-        if (showSettings) renderSettings(painter, mouseX, mouseY);
         if (openDialogFiles != null) renderOpenDialog(painter, mouseX, mouseY);
         renderTooltip(painter, mouseX, mouseY);
     }
@@ -596,7 +608,7 @@ public final class EditorView implements ScreenView {
             case "world" -> showsWorld();
             case "play" -> autoTick;
             case "guide" -> guide.isOpen();
-            case "settings" -> showSettings;
+            case "settings" -> settings != null;
             case "fullscreen" -> preferences.fullscreen();
             default -> false;
         };
@@ -689,7 +701,7 @@ public final class EditorView implements ScreenView {
             built.add(new Row(RowType.HEADER, 13, portsTitle, null));
             for (PortEntry port : cachedPorts) built.add(new Row(RowType.PORT, 20, port.name(), port));
         }
-        ComponentKind sharedKind = sharedSelectedKind();
+        ComponentKind sharedKind = sharedEditedKind();
         if (sharedKind != null && !sharedKind.editableAttributes().isEmpty()) {
             built.add(new Row(RowType.HEADER, 13, host.translate("logicraft.editor.section.attributes", host.translate(sharedKind.translationKey())), null));
             int widestName = 0;
@@ -719,10 +731,15 @@ public final class EditorView implements ScreenView {
     }
 
     private ComponentKind sharedSelectedKind() {
+        ComponentKind shared = sharedEditedKind();
+        return shared == ComponentPalette.MODULE ? null : shared;
+    }
+
+    private ComponentKind sharedEditedKind() {
         if (selectedComponents.isEmpty()) return null;
         ComponentKind shared = null;
         for (CircComponent component : selectedComponents) {
-            ComponentKind kind = ComponentPalette.kindOf(component);
+            ComponentKind kind = ComponentPalette.editedKindOf(component);
             if (kind == null || (shared != null && shared != kind)) return null;
             shared = kind;
         }
@@ -868,14 +885,19 @@ public final class EditorView implements ScreenView {
     private String sharedAttributeValue(AttributeSpec spec) {
         String shared = null;
         for (CircComponent component : selectedComponents) {
-            ComponentKind kind = ComponentPalette.kindOf(component);
+            ComponentKind kind = ComponentPalette.editedKindOf(component);
             String value = component.attributes().get(spec.name());
-            if (value == null && kind != null) value = kind.defaultAttributes().getOrDefault(spec.name(), spec.name().equals("facing") ? "east" : "");
+            if (value == null && kind != null) value = kind.defaultAttributes().getOrDefault(spec.name(), defaultShown(spec));
             if (value == null) value = "";
             if (shared == null) shared = value;
             else if (!shared.equals(value)) return "…";
         }
         return shared == null ? "" : shared;
+    }
+
+    private static String defaultShown(AttributeSpec spec) {
+        if (spec.name().equals("facing")) return "east";
+        return spec instanceof AttributeSpec.Toggle ? "false" : "";
     }
 
     private String attributeDisplay(AttributeSpec spec, String value) {
@@ -982,6 +1004,7 @@ public final class EditorView implements ScreenView {
     }
 
     public boolean mousePressed(double screenX, double screenY, int button, int modifiers, boolean doubleClick) {
+        if (settings != null) return settings.mousePressed(screenX, screenY, button, modifiers, doubleClick);
         double x = screenX - frameX;
         double y = screenY - frameY;
         if (x < 0 || y < 0 || x >= width || y >= height) return true;
@@ -996,10 +1019,6 @@ public final class EditorView implements ScreenView {
             return true;
         }
         if (textInput != null && !clickIsOnTextInput(x, y)) commitTextInput();
-        if (showSettings) {
-            if (clickSettings(x, y)) return true;
-            showSettings = false;
-        }
         if (y < TOOLBAR_HEIGHT) {
             clickToolbar(x, y, button);
             return true;
@@ -1058,7 +1077,7 @@ public final class EditorView implements ScreenView {
                 case "plus" -> zoomAtCenter(1);
                 case "fit" -> fitToContent();
                 case "guide" -> toggleGuide(false);
-                case "settings" -> showSettings = !showSettings;
+                case "settings" -> openSettings();
                 case "fullscreen" -> toggleFullscreen();
                 case "close" -> requestCloseFromButton();
                 default -> {
@@ -1157,7 +1176,7 @@ public final class EditorView implements ScreenView {
     private void rememberForKindsOf(java.util.Collection<CircComponent> components, String attribute, String value) {
         boolean changed = false;
         for (CircComponent component : components) {
-            ComponentKind kind = ComponentPalette.kindOf(component);
+            ComponentKind kind = ComponentPalette.editedKindOf(component);
             if (kind != null) changed |= preferences.remember(kind, attribute, value);
         }
         if (changed) host.preferencesChanged(preferences);
@@ -1195,7 +1214,7 @@ public final class EditorView implements ScreenView {
     private void importLocalFile(String chosen) {
         try {
             String stem = chosen.toLowerCase(Locale.ROOT).endsWith(".circ") ? chosen.substring(0, chosen.length() - 5) : chosen;
-            List<String> added = project.importFile(stem, host.readLocalCircuit(chosen));
+            List<String> added = project.importFiles(stem, CircuitFileImport.withLibraries(chosen, host::readLocalCircuit));
             if (added.isEmpty()) return;
             documentChanged();
             enterModule(added.get(0));
@@ -1308,6 +1327,7 @@ public final class EditorView implements ScreenView {
     }
 
     public boolean mouseDragged(double screenX, double screenY, int button, int modifiers) {
+        if (settings != null) return settings.mouseDragged(screenX, screenY, button, modifiers);
         double x = screenX - frameX;
         double y = screenY - frameY;
         double previousX = lastMouseX;
@@ -1332,6 +1352,10 @@ public final class EditorView implements ScreenView {
     }
 
     public boolean mouseReleased(double screenX, double screenY, int button, int modifiers) {
+        if (settings != null) {
+            drag = Drag.NONE;
+            return settings.mouseReleased(screenX, screenY, button, modifiers);
+        }
         double x = screenX - frameX;
         double y = screenY - frameY;
         Drag finished = drag;
@@ -1388,6 +1412,7 @@ public final class EditorView implements ScreenView {
     }
 
     public boolean mouseScrolled(double screenX, double screenY, double amount, int modifiers) {
+        if (settings != null) return settings.mouseScrolled(screenX, screenY, amount, modifiers);
         double x = screenX - frameX;
         double y = screenY - frameY;
         if (x < 0 || y < 0 || x >= width || y >= height) return true;
@@ -1413,6 +1438,10 @@ public final class EditorView implements ScreenView {
     }
 
     public boolean keyPressed(int keycode, int modifiers) {
+        if (settings != null) {
+            settings.keyPressed(keycode, modifiers);
+            return true;
+        }
         if (textInput != null) {
             if (textInput.keyPressed(keycode)) {
                 textInput = null;
@@ -1470,6 +1499,7 @@ public final class EditorView implements ScreenView {
     }
 
     public boolean charTyped(int codepoint) {
+        if (settings != null) return settings.charTyped(codepoint);
         if (textInput == null) return false;
         textInput.charTyped(codepoint);
         return true;
@@ -1478,10 +1508,6 @@ public final class EditorView implements ScreenView {
     private boolean escape() {
         if (openDialogFiles != null) {
             openDialogFiles = null;
-            return true;
-        }
-        if (showSettings) {
-            showSettings = false;
             return true;
         }
         if (guide.isOpen()) {
@@ -1536,7 +1562,7 @@ public final class EditorView implements ScreenView {
         }
         List<CircComponent> withFacing = new ArrayList<>();
         for (CircComponent component : selectedComponents) {
-            ComponentKind kind = ComponentPalette.kindOf(component);
+            ComponentKind kind = ComponentPalette.editedKindOf(component);
             if (kind != null && kind.attribute("facing").isPresent()) withFacing.add(component);
         }
         if (!withFacing.isEmpty()) {
@@ -1828,7 +1854,10 @@ public final class EditorView implements ScreenView {
     }
 
     private Map<String, String> placingOverrides() {
-        return placingKind == null ? Map.of() : preferences.attributesFor(placingKind);
+        if (placingKind == null) return Map.of();
+        Map<String, String> remembered = new LinkedHashMap<>(preferences.attributesFor(placingKind));
+        if (!MinimalVariant.isChosen(remembered)) remembered.remove(MinimalVariant.ATTRIBUTE);
+        return remembered;
     }
 
     private boolean isPlacing() {
@@ -1841,7 +1870,13 @@ public final class EditorView implements ScreenView {
     }
 
     private CircComponent placingCandidate(GridPoint at) {
-        return placingKind != null ? placingKind.create(at, placingOverrides()) : ProjectModel.instanceOf(placingModule, at);
+        if (placingKind != null) return placingKind.create(at, placingOverrides());
+        CircComponent instance = ProjectModel.instanceOf(placingModule, at);
+        for (Map.Entry<String, String> attribute : preferences.attributesFor(ComponentPalette.MODULE).entrySet()) {
+            boolean logisimLayout = attribute.getKey().equals("size") && SubcircuitPortLayout.compactLength(attribute.getValue()) == 0;
+            if (!logisimLayout) instance = CircuitDocument.withAttribute(instance, attribute.getKey(), attribute.getValue());
+        }
+        return instance;
     }
 
     /** Where the placed component goes so that the mouse holds it by its middle rather than by its anchor. */
@@ -1990,49 +2025,52 @@ public final class EditorView implements ScreenView {
             guide.close();
             return;
         }
-        showSettings = false;
         ComponentKind shown = !aboutSelection ? null : placingKind != null ? placingKind : sharedSelectedKind();
         guide.open(shown);
     }
 
-    private int[] settingsBounds() {
-        Button gear = button("settings");
-        int popupWidth = Math.min(190, width - 20);
-        int x = gear == null ? width - popupWidth - 4 : Math.max(4, gear.x() + gear.size() - popupWidth);
-        return new int[]{x, TOOLBAR_HEIGHT + 2, x + popupWidth, TOOLBAR_HEIGHT + 2 + SETTINGS_HEIGHT};
+    private void openSettings() {
+        commitTextInput();
+        stopPlacing();
+        settings = new SettingsView(new SettingsHost());
     }
 
-    private void renderSettings(Painter painter, int mouseX, int mouseY) {
-        int[] box = settingsBounds();
-        painter.fill(box[0] - 1, box[1] - 1, box[2] + 1, box[3] + 1, EditorColors.PANEL_BORDER);
-        painter.fill(box[0], box[1], box[2], box[3], EditorColors.PANEL);
-        painter.fill(box[0], box[1], box[2], box[1] + 13, EditorColors.PANEL_LIGHT);
-        painter.text(host.translate("logicraft.editor.settings.title"), box[0] + 5, box[1] + 3, EditorColors.PANEL_ACCENT);
-        renderSettingsRow(painter, box, box[1] + 15, "logicraft.editor.settings.autosave", preferences.autosave(), mouseX, mouseY);
-        renderSettingsRow(painter, box, box[1] + SETTINGS_FULLSCREEN_ROW, "logicraft.editor.settings.fullscreen", preferences.fullscreen(), mouseX, mouseY);
+    public SettingsView openedSettings() {
+        return settings;
     }
 
-    private void renderSettingsRow(Painter painter, int[] box, int rowTop, String labelKey, boolean on, int mouseX, int mouseY) {
-        boolean hovered = mouseX >= box[0] && mouseX < box[2] && mouseY >= rowTop && mouseY < rowTop + 13;
-        if (hovered) painter.fill(box[0], rowTop, box[2], rowTop + 13, EditorColors.PANEL_HOVER);
-        String state = host.translate(on ? "logicraft.editor.settings.on" : "logicraft.editor.settings.off");
-        int stateWidth = painter.textWidth(state);
-        painter.text(TextFitting.shortened(painter, host.translate(labelKey), box[2] - box[0] - stateWidth - 16), box[0] + 5, rowTop + 3, EditorColors.PANEL_TEXT);
-        painter.text(state, box[2] - stateWidth - 6, rowTop + 3, on ? EditorColors.PANEL_ACCENT : EditorColors.PANEL_TEXT_DIM);
-    }
-
-    private boolean clickSettings(double x, double y) {
-        int[] box = settingsBounds();
-        if (x < box[0] || x >= box[2] || y < box[1] || y >= box[3]) return false;
-        int rowTop = box[1] + 15;
-        if (y >= rowTop && y < rowTop + 13) {
-            preferences.setAutosave(!preferences.autosave());
-            host.preferencesChanged(preferences);
-            autosaveRefusedRevision = -1;
-        } else if (y >= box[1] + SETTINGS_FULLSCREEN_ROW && y < box[1] + SETTINGS_FULLSCREEN_ROW + 13) {
-            toggleFullscreen();
+    private final class SettingsHost implements SettingsView.Host {
+        @Override
+        public String translate(String key, Object... arguments) {
+            return host.translate(key, arguments);
         }
-        return true;
+
+        @Override
+        public EditorPreferences preferences() {
+            return preferences;
+        }
+
+        @Override
+        public void preferencesChanged(EditorPreferences changed) {
+            host.preferencesChanged(changed);
+            autosaveRefusedRevision = -1;
+            resize(screenWidth, screenHeight);
+        }
+
+        @Override
+        public void reloadColors() {
+            host.reloadColors();
+        }
+
+        @Override
+        public void saveColors(String colorFileText) {
+            host.saveColors(colorFileText);
+        }
+
+        @Override
+        public void close() {
+            settings = null;
+        }
     }
 
     private void zoomAtCenter(int steps) {
@@ -2099,10 +2137,11 @@ public final class EditorView implements ScreenView {
     }
 
     public boolean isEditingText() {
-        return textInput != null;
+        return settings != null ? settings.isEditingText() : textInput != null;
     }
 
     public int[] textFieldArea() {
+        if (settings != null) return settings.textFieldArea();
         if (textInput == null) return new int[]{0, 0, 0, 0};
         int[] area = textInput.lastArea();
         return new int[]{area[0] + frameX, area[1] + frameY, area[2], area[3]};

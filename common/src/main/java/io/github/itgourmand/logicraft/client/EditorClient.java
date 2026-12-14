@@ -4,6 +4,7 @@ import io.github.itgourmand.logicraft.LogiCraft;
 import io.github.itgourmand.logicraft.circuit.CircuitLibrary;
 import io.github.itgourmand.logicraft.engine.editor.transfer.ChunkedTransfer;
 import io.github.itgourmand.logicraft.engine.editor.transfer.EditorMessages;
+import io.github.itgourmand.logicraft.engine.editor.ui.EditorColors;
 import io.github.itgourmand.logicraft.engine.editor.ui.EditorHost;
 import io.github.itgourmand.logicraft.engine.editor.ui.EditorPreferences;
 import io.github.itgourmand.logicraft.engine.editor.ui.EditorView;
@@ -27,7 +28,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class EditorClient {
     private static final ChunkedTransfer.Assembler OPENING = new ChunkedTransfer.Assembler(EditorMessages.MAXIMUM_COMPRESSED_BYTES);
     private static final AtomicInteger UPLOAD_IDS = new AtomicInteger();
+    private static final int COLORS_PROBLEMS_LOGGED = 8;
     private static EditorPreferences preferences;
+    private static boolean colorsLoaded;
 
     private EditorClient() {
     }
@@ -58,6 +61,79 @@ public final class EditorClient {
                 show(Component.translatable("logicraft.editor.title"), target, new EditorView(host, project), () -> backToList(target));
             }
         }
+    }
+
+    /** Applies the color file to the editor when the first LogiCraft screen opens. */
+    static void loadColorsOnce() {
+        if (!colorsLoaded) loadColors();
+    }
+
+    /**
+     * Applies {@code <game>/logicraft/settings/colors.properties} to the editor, created with the defaults when it is
+     * missing. Read when the first screen opens and when the settings open: Apply in the settings writes it, so nothing
+     * needs to watch it.
+     */
+    static void loadColors() {
+        colorsLoaded = true;
+        Path file = colorsFile();
+        try {
+            if (!Files.isRegularFile(file)) {
+                Files.createDirectories(file.getParent());
+                Files.writeString(file, EditorColors.template(), StandardCharsets.UTF_8);
+            }
+            List<String> problems = EditorColors.load(new String(Files.readAllBytes(file), StandardCharsets.UTF_8));
+            for (int index = 0; index < Math.min(problems.size(), COLORS_PROBLEMS_LOGGED); index++) {
+                LogiCraft.LOG.warn("Editor colors ({}): {}", file.getFileName(), problems.get(index));
+            }
+            if (problems.size() > COLORS_PROBLEMS_LOGGED) {
+                LogiCraft.LOG.warn("Editor colors ({}): {} more problems", file.getFileName(), problems.size() - COLORS_PROBLEMS_LOGGED);
+            }
+        } catch (IOException unreadable) {
+            LogiCraft.LOG.warn("Cannot read the editor colors, the ones in use stay: {}", unreadable.getMessage());
+        }
+    }
+
+    /** The editor's preferences, read from {@code <game>/logicraft/editor.properties} the first time; shared by every screen. */
+    static EditorPreferences preferences() {
+        if (preferences == null) {
+            try {
+                Path file = preferencesFile();
+                preferences = EditorPreferences.parse(Files.isRegularFile(file) ? Files.readString(file, StandardCharsets.UTF_8) : "");
+            } catch (IOException unreadable) {
+                LogiCraft.LOG.warn("Cannot read the editor settings: {}", unreadable.getMessage());
+                preferences = new EditorPreferences();
+            }
+        }
+        return preferences;
+    }
+
+    static void savePreferences(EditorPreferences changed) {
+        try {
+            Path file = preferencesFile();
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, changed.serialize(), StandardCharsets.UTF_8);
+        } catch (IOException unwritable) {
+            LogiCraft.LOG.warn("Cannot save the editor settings: {}", unwritable.getMessage());
+        }
+    }
+
+    private static Path preferencesFile() {
+        return Services.PLATFORM.gameDirectory().resolve(LogiCraft.MOD_ID).resolve("editor.properties");
+    }
+
+    /** Writes the colors applied in the settings to the color file. */
+    static void saveColors(String colorFileText) {
+        Path file = colorsFile();
+        try {
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, colorFileText, StandardCharsets.UTF_8);
+        } catch (IOException unwritable) {
+            LogiCraft.LOG.warn("Cannot save the editor colors: {}", unwritable.getMessage());
+        }
+    }
+
+    private static Path colorsFile() {
+        return Services.PLATFORM.gameDirectory().resolve(LogiCraft.MOD_ID).resolve("settings").resolve("colors.properties");
     }
 
     public static void receiveLiveState(EditorPayloads.LiveState payload) {
@@ -209,8 +285,8 @@ public final class EditorClient {
         }
 
         @Override
-        public String readLocalCircuit(String fileName) throws IOException {
-            return CircuitLibrary.readImportFile(fileName);
+        public String readLocalCircuit(String relativePath) throws IOException {
+            return CircuitLibrary.readImportFile(relativePath);
         }
 
         @Override
@@ -220,31 +296,22 @@ public final class EditorClient {
 
         @Override
         public EditorPreferences preferences() {
-            if (preferences == null) {
-                try {
-                    Path file = preferencesFile();
-                    preferences = EditorPreferences.parse(Files.isRegularFile(file) ? Files.readString(file, StandardCharsets.UTF_8) : "");
-                } catch (IOException unreadable) {
-                    LogiCraft.LOG.warn("Cannot read the editor settings: {}", unreadable.getMessage());
-                    preferences = new EditorPreferences();
-                }
-            }
-            return preferences;
+            return EditorClient.preferences();
         }
 
         @Override
         public void preferencesChanged(EditorPreferences changed) {
-            try {
-                Path file = preferencesFile();
-                Files.createDirectories(file.getParent());
-                Files.writeString(file, changed.serialize(), StandardCharsets.UTF_8);
-            } catch (IOException unwritable) {
-                LogiCraft.LOG.warn("Cannot save the editor settings: {}", unwritable.getMessage());
-            }
+            savePreferences(changed);
         }
 
-        private static Path preferencesFile() {
-            return Services.PLATFORM.gameDirectory().resolve(LogiCraft.MOD_ID).resolve("editor.properties");
+        @Override
+        public void reloadColors() {
+            loadColors();
+        }
+
+        @Override
+        public void saveColors(String colorFileText) {
+            EditorClient.saveColors(colorFileText);
         }
     }
 }

@@ -1,7 +1,9 @@
 package io.github.itgourmand.logicraft.client;
 
+import com.mojang.blaze3d.platform.Window;
 import io.github.itgourmand.logicraft.LogiCraft;
 import io.github.itgourmand.logicraft.engine.editor.ui.Painter;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -100,6 +102,12 @@ final class MinecraftPainter implements Painter {
         List<Component> components = new ArrayList<>(lines.size());
         for (String line : lines) components.add(Component.literal(line));
         graphics.setComponentTooltipForNextFrame(font, components, mouseX, Math.max(mouseY, MINIMUM_TOOLTIP_ANCHOR));
+    }
+
+    @Override
+    public int realPixelsPerUnit() {
+        Window window = Minecraft.getInstance().getWindow();
+        return Math.max(1, Math.round(window.getWidth() / (float) Math.max(1, window.getGuiScaledWidth())));
     }
 
     // Minecraft pulls a tooltip back from the bottom edge but never from the top one.

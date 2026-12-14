@@ -22,15 +22,30 @@ public final class LogiCraftScreen extends Screen {
     private final BlockPos target;
     private final ScreenView view;
     private final Runnable actionReplacingClose;
+    private final Screen parent;
     private boolean serverAlreadyKnowsItClosed;
     // Never drawn: focusing a text box is what turns on Minecraft's text input and the input method window.
     private EditBox hiddenTextInputFocus;
 
     LogiCraftScreen(Component title, BlockPos target, ScreenView view, Runnable actionReplacingClose) {
+        this(title, target, view, actionReplacingClose, null);
+    }
+
+    private LogiCraftScreen(Component title, BlockPos target, ScreenView view, Runnable actionReplacingClose, Screen parent) {
         super(title);
         this.target = target;
         this.view = view;
         this.actionReplacingClose = actionReplacingClose;
+        this.parent = parent;
+    }
+
+    /** A screen of the client alone, such as the settings opened from the mod list: no block, no server, back to parent when closed. */
+    static LogiCraftScreen withoutBlock(Component title, ScreenView view, Screen parent) {
+        return new LogiCraftScreen(title, null, view, null, parent);
+    }
+
+    private boolean tiedToBlock() {
+        return target != null;
     }
 
     public BlockPos target() {
@@ -52,6 +67,7 @@ public final class LogiCraftScreen extends Screen {
 
     @Override
     protected void init() {
+        EditorClient.loadColorsOnce();
         view.resize(this.width, this.height);
         hiddenTextInputFocus = new EditBox(this.font, 0, 0, TEXT_INPUT_MINIMUM_SIZE, TEXT_INPUT_MINIMUM_SIZE, Component.empty());
         hiddenTextInputFocus.setMaxLength(TEXT_INPUT_MAXIMUM_LENGTH);
@@ -74,6 +90,7 @@ public final class LogiCraftScreen extends Screen {
 
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        if (!tiedToBlock()) super.extractBackground(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override
@@ -135,6 +152,10 @@ public final class LogiCraftScreen extends Screen {
             actionReplacingClose.run();
             return;
         }
+        if (!tiedToBlock()) {
+            ClientVersionBridge.showScreen(parent);
+            return;
+        }
         tellServerItClosed();
         super.onClose();
     }
@@ -145,7 +166,7 @@ public final class LogiCraftScreen extends Screen {
     }
 
     private void tellServerItClosed() {
-        if (serverAlreadyKnowsItClosed) return;
+        if (serverAlreadyKnowsItClosed || !tiedToBlock()) return;
         serverAlreadyKnowsItClosed = true;
         Services.PLATFORM.sendToServer(EditorPayloads.Action.of(target, EditorPayloads.Action.SCREEN_CLOSED, "", ""));
     }

@@ -1,5 +1,6 @@
 package io.github.itgourmand.logicraft.engine.editor;
 
+import io.github.itgourmand.logicraft.engine.catalog.MinimalVariant;
 import io.github.itgourmand.logicraft.engine.circ.CircFileReader;
 import io.github.itgourmand.logicraft.engine.circ.CircFileWriter;
 import io.github.itgourmand.logicraft.engine.circ.CircFormatException;
@@ -10,6 +11,7 @@ import io.github.itgourmand.logicraft.engine.circ.CircProject.CircWire;
 import io.github.itgourmand.logicraft.engine.circ.LogisimVersion;
 import io.github.itgourmand.logicraft.engine.geometry.Facing;
 import io.github.itgourmand.logicraft.engine.geometry.GridPoint;
+import io.github.itgourmand.logicraft.engine.simulation.SubcircuitPortLayout;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -278,7 +280,8 @@ public final class CircuitDocument {
         if (cached != null) return cached;
         Box exact = ComponentGeometry.bounds(component, project());
         ComponentKind kind = ComponentPalette.kindOf(component);
-        boolean keptExact = (kind != null && kind.shape() == ComponentKind.Shape.TEXT) || ComponentGeometry.isCompactGate(component);
+        boolean keptExact = (kind != null && kind.shape() == ComponentKind.Shape.TEXT) || ComponentGeometry.isCompactGate(component)
+                || ComponentGeometry.isCompactModule(component) || ComponentGeometry.isMinimal(component);
         Box computed = keptExact ? exact : onGrid(exact);
         boundsCache.put(component, computed);
         return computed;
@@ -749,7 +752,7 @@ public final class CircuitDocument {
     public Map<CircComponent, CircComponent> rotationChange(Collection<CircComponent> targets) {
         Map<CircComponent, CircComponent> replaced = new LinkedHashMap<>();
         for (CircComponent target : targets) {
-            ComponentKind kind = ComponentPalette.kindOf(target);
+            ComponentKind kind = ComponentPalette.editedKindOf(target);
             if (kind == null || kind.attribute("facing").isEmpty()) {
                 replaced.put(target, target);
                 continue;
@@ -829,8 +832,19 @@ public final class CircuitDocument {
     }
 
     private static CircComponent adjusted(CircComponent component, String changedAttribute) {
+        if (component.isLocalSubcircuit() && changedAttribute.equals("size")
+                && SubcircuitPortLayout.compactLength(component.attributes().get("size")) == 0) {
+            Map<String, String> attributes = new LinkedHashMap<>(component.attributes());
+            attributes.remove("size");
+            return new CircComponent(component.libraryDescriptor(), component.name(), component.location(), attributes);
+        }
         ComponentKind kind = ComponentPalette.kindOf(component);
         if (kind == null) return component;
+        if (changedAttribute.equals(MinimalVariant.ATTRIBUTE) && !MinimalVariant.isChosen(component.attributes())) {
+            Map<String, String> attributes = new LinkedHashMap<>(component.attributes());
+            attributes.remove(MinimalVariant.ATTRIBUTE);
+            return new CircComponent(component.libraryDescriptor(), component.name(), component.location(), attributes);
+        }
         if (kind.shape() == ComponentKind.Shape.SPLITTER && (changedAttribute.equals("fanout") || changedAttribute.equals("incoming"))) {
             return withSplitterDistribution(component);
         }

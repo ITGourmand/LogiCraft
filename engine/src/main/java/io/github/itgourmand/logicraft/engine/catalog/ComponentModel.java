@@ -33,6 +33,7 @@ public sealed interface ComponentModel {
     record Splitter(List<GridPoint> endOffsets, int[] endWidths, int[] bitEnd, int[] bitThread) implements ComponentModel {
     }
 
-    record Subcircuit(String circuitName, Facing facing) implements ComponentModel {
+    /** compactLength: 0 for Logisim's layout, else the length chosen for the instance. */
+    record Subcircuit(String circuitName, Facing facing, int compactLength) implements ComponentModel {
     }
 }

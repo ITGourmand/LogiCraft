@@ -22,7 +22,8 @@ Each [release](../../releases) carries one jar per Minecraft version and loader,
 | 26.1 | ✓ | ✓ | ✓ |
 
 Put `logicraft-<loader>-<minecraft>-<version>.jar` in the `mods` folder. Fabric also needs
-[Fabric API](https://modrinth.com/mod/fabric-api). Java 25 is required, as for Minecraft 26.
+[Fabric API](https://modrinth.com/mod/fabric-api); with [Mod Menu](https://modrinth.com/mod/modmenu), LogiCraft's
+settings open from its list. Java 25 is required, as for Minecraft 26.
 
 ## Playing
 
@@ -49,7 +50,7 @@ blocks around it, so two inputs can sit side by side.
 | `/logicraft projects` | Lists the projects with their state, modules, IO blocks and clock |
 | `/logicraft list` | Lists the `.circ` files of `<game>/logicraft/circuits/` |
 | `/logicraft clock <ticks> <project>` ★ | Circuit ticks per game tick for the project's clocks and delays: 1 by default, so one tick is one game tick (20 a second); 0 stops their time |
-| `/logicraft import <file>` ★ | Creates a project from one of those files; its subcircuits become modules |
+| `/logicraft import <file>` ★ | Creates a project from one of those files; its subcircuits, and the `.circ` files it uses as libraries, become modules |
 | `/logicraft reload` ★ | Reads every project from disk again, after editing files by hand |
 
 ★ On a server, or in a world open to LAN, these three ask for operator rights (permission level 2, like `/give`); a
@@ -76,8 +77,19 @@ Logisim `file#module.circ` library, so the folder opens as it is in Logisim.
 - **Toolbar**: save, go up (leave the module), new module, import (a `.circ` of `<game>/logicraft/circuits/`, whose
   circuits become modules), edit and test tools, undo/redo, rotate, delete, world or local test, clock tick, automatic
   clock (at the game's 20 ticks a second; right-click it for 1, 2, 5 or 10), the "Project › module" path (click it to
-  rename the open module), zoom from 0 % to 200 %, settings, help, full screen and close. Buttons only show icons; their
-  name appears on hover.
+  rename the open module), zoom, settings, help, full screen and close. Buttons only show icons; their name appears on
+  hover.
+- **Import** brings the `.circ` files the imported one uses as libraries along with it (a project of LogiCraft or of
+  Logisim names them `file#adder.circ`): they are looked for next to it, in its subfolders, then at the root of
+  `circuits/`, and each becomes a module. A library that cannot be found is named and nothing is imported.
+- **Zoom** goes from about 25 % to 300 % by steps that give each grid step a whole number of screen pixels at the
+  game's GUI scale, so every line keeps the same thickness at a given zoom.
+- **Settings**: the gear of the editor, or LogiCraft's button in the mod list (Mod Menu on Fabric, the Mods screen on
+  NeoForge and Forge), opens automatic saving, full screen and every color of the editor. A color is picked on a
+  square with a hue bar and an opacity bar, or typed as `#RRGGBB` or `#AARRGGBB`; ↑ and ↓ go through them. A small
+  circuit in the corner shows the colors chosen; **Apply** (or Enter) puts them in the editor and writes
+  `<game>/logicraft/settings/colors.properties`. That file can also be edited by hand: it is read when the first
+  LogiCraft screen opens and each time the settings open.
 - **Window or full screen**: by default the editor floats in a window over the dimmed world, which keeps running
   behind it. The arrows next to the close button, or the settings, switch to full screen. The choice is remembered.
 - **Help**: no explanation text on screen. Everything is behind **?** (or H): the essential shortcuts, and one page per
@@ -90,6 +102,10 @@ Logisim `file#module.circ` library, so the folder opens as it is in Logisim.
   are its connections where it is placed.
 - **Module names** shrink to fit their box, and end with "…" when they are still too long; hovering the module shows
   the whole name.
+- **Module size and facing**: a placed module takes a facing (R or the arrows turn it) and a size: Logisim's layout, or
+  a length of 20, 30 or 40. Given a length, its pins follow each other on the grid and its box is no taller than its
+  rows of pins, so modules stack like compact gates and keep a small gap between them. Logisim ignores the size and
+  draws the module its own way, with its pins elsewhere.
 - **Gates** have Logisim's shapes (NOT is a triangle, AND a D, OR a shield…), with the lines that bring their inputs to
   the curve and the bubbles of negated inputs; the component list shows each gate's shape next to its name.
 - **Compact gates**: besides Logisim's sizes 30, 50 and 70, a gate can take size 20. It is then 2 grid steps long (3
@@ -99,6 +115,13 @@ Logisim `file#module.circ` library, so the folder opens as it is in Logisim.
   its output on the point above and on the point below, and draws the short way from its tip to the ones in use. While
   nothing takes the output, a wire dragged from the tip leaves by the point nearer to where it goes. A port that
   touches one of the two points takes the output as a wire does, so a gate set right against two pins feeds both.
+- **Minimal components**: the flip-flops, Register, Counter, Adder, Subtractor, Multiplier and Divider have a
+  "Minimal" attribute that keeps only the pins that make them what they are: D and clock in, Q out for a D flip-flop
+  (Q̄ is one NOT away); a single input for a T flip-flop, whose every edge toggles Q as if T were 1 (an AND in front
+  chooses when); data and clock in, value out for a register; the clock in, the count out for a counter; A and B in,
+  the result out for the arithmetic. The pins kept stay where Logisim puts them, so wires stay attached when it is
+  turned on or off, and the box shrinks to them. Logisim ignores the attribute and shows the whole component, whose
+  extra pins then act as unconnected (a minimal T flip-flop has T unconnected there, and does not toggle).
 - **World or local test**: on the unmodified main circuit, the editor shows the project as it runs in the world
   (Logisim colors: light green 1, dark green 0, blue unknown, red error, orange width mismatch). Once modified, inside
   a module, or with the test tool (W), it simulates your version locally and you can click input bits. The square in
@@ -147,7 +170,7 @@ opens whole there, and opens again once the delay is removed.
 - **I/O**: LED, 7-Segment Display, Hex Digit Display (passive displays), Button (always released)
 - Subcircuits (default and custom appearance), files from older Logisim versions (before 2.6.3)
 - **LogiCraft's own**: Delay (see above), and gates of size 20: Logisim refuses that size, names the gate and opens
-  the circuit without it
+  the circuit without it. Module sizes and minimal components are attributes Logisim ignores (see above).
 
 Not yet: RAM, ROM, Shift Register, Random, Priority Encoder, BitSelector, BitAdder, BitFinder, Transistor, Joystick,
 Keyboard, TTY, DotMatrix, and `.circ` libraries outside the project. Loading stops with a message naming the component.
@@ -184,6 +207,7 @@ minecraft_sources=26.3
 minecraft_version_range=[26.3, 26.4)
 neo_form_version=26.3-1
 fabric_version=0.160.6+26.3
+modmenu_version=21.0.3
 neoforge_version=26.3.0.1-beta
 forge_version=66.1.8
 forge_loader_version_range=[66,)
@@ -192,7 +216,9 @@ forge_loader_version_range=[66,)
 Almost all the code is shared. The few calls that differ between Minecraft versions live in
 `common/src/minecraft-<minecraft_sources>/java` (a loader can have the same folder): today the current screen, which
 moved from `Minecraft` to `Gui` in 26.2, and the key codes, which went from GLFW to SDL in 26.3. Adding a version is
-adding its file in `versions/`, and a `minecraft-<version>` folder only if its API differs.
+adding its file in `versions/`, and a `minecraft-<version>` folder only if its API differs. `modmenu_version` is the
+[Mod Menu](https://modrinth.com/mod/modmenu/versions) built for that Minecraft version: only its API is compiled
+against, for the settings button in its list.
 
 ### Code layout
 
@@ -201,9 +227,9 @@ engine/      Plain Java, no Minecraft: .circ reading and writing, component cata
              (model, wires, views, drawing through Painter) and the network format. Tested without the game.
 common/      Minecraft code shared by the loaders: blocks, commands, resources, project/ (running projects, open screens
              on the server side) and the thin screen and packet adapters (client/, network/)
-fabric/      Fabric entry points and metadata
-neoforge/    NeoForge entry points and metadata
-forge/       Forge entry points and metadata (ForgeGradle 7)
+fabric/      Fabric entry points and metadata, and the settings button of Mod Menu
+neoforge/    NeoForge entry points and metadata, and the settings button of the mods screen
+forge/       Forge entry points and metadata (ForgeGradle 7), and the settings button of the mods screen
 versions/    One file per Minecraft version built
 examples/    Example circuits
 tools/       logisim-oracle/: the comparison bench against the real Logisim 2.7.2; lang/: translation checks

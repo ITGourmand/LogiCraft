@@ -19,6 +19,9 @@
         ],
         "client": [
             "io.github.itgourmand.logicraft.fabric.LogiCraftFabricClient"
+        ],
+        "modmenu": [
+            "io.github.itgourmand.logicraft.fabric.LogiCraftModMenu"
         ]
     },
     "depends": {
@@ -26,5 +29,8 @@
         "fabric-api": "*",
         "minecraft": "~${minecraft_version}",
         "java": ">=${java_version}"
+    },
+    "suggests": {
+        "modmenu": "*"
     }
 }

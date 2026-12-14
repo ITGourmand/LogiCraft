@@ -4,6 +4,7 @@ import io.github.itgourmand.logicraft.engine.circ.CircProject;
 import io.github.itgourmand.logicraft.engine.circ.CircProject.CircComponent;
 import io.github.itgourmand.logicraft.engine.circ.LogisimVersion;
 import io.github.itgourmand.logicraft.engine.geometry.Facing;
+import io.github.itgourmand.logicraft.engine.simulation.SubcircuitPortLayout;
 import io.github.itgourmand.logicraft.engine.value.LogicValue;
 
 import java.util.List;
@@ -15,7 +16,8 @@ public final class ComponentCatalog {
     public static ComponentModel modelFor(CircComponent component, LogisimVersion version) {
         AttributeReader attributes = new AttributeReader(component.attributes(), component.describe());
         if (component.isLocalSubcircuit()) {
-            return new ComponentModel.Subcircuit(component.name(), attributes.facing("facing", Facing.EAST));
+            return new ComponentModel.Subcircuit(component.name(), attributes.facing("facing", Facing.EAST),
+                    SubcircuitPortLayout.compactLength(component.attributes().get("size")));
         }
         String library = component.libraryDescriptor();
         String name = component.name();

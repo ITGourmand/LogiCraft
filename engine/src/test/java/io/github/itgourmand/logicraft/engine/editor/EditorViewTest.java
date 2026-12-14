@@ -369,6 +369,28 @@ class EditorViewTest {
         assertEquals("A", view.document().components().get(0).attributes().get("label"));
     }
 
+    @Test
+    void theGearOpensTheSettingsOverTheEditorAndEscapeClosesOnlyThem() {
+        RecordingHost host = new RecordingHost();
+        EditorView view = emptyEditor(host);
+        int gearX = -1;
+        for (int x = 426; x > 150 && gearX < 0; x -= 2) {
+            TooltipPainter painter = new TooltipPainter();
+            view.render(painter, x, 20, System.currentTimeMillis());
+            if (!painter.tooltips.isEmpty() && painter.tooltips.get(0).contains("logicraft.editor.button.settings")) gearX = x;
+        }
+        assertTrue(gearX > 0, "the toolbar has a settings button");
+        view.mousePressed(gearX, 20, EditorInput.BUTTON_LEFT, 0, false);
+        assertTrue(view.openedSettings() != null, "opened by the press at " + gearX);
+        view.mouseReleased(gearX, 20, EditorInput.BUTTON_LEFT, 0);
+        assertTrue(view.openedSettings() != null, "still open after the release");
+        render(view, 427, 240, 0, 0);
+        assertTrue(view.openedSettings() != null, "still open after a frame");
+        assertTrue(view.keyPressed(EditorInput.KEY_ESCAPE, 0), "Escape is used");
+        assertTrue(view.openedSettings() == null, "Escape closes the settings");
+        assertTrue(!host.calls.contains("close"), "and not the editor");
+    }
+
     private static EditorView emptyEditor(RecordingHost host) {
         EditorView view = new EditorView(host, new EditorMessages.OpenProject("p1", "Test", Map.of(), "", EditorMessages.CoreStatus.EMPTY, ""));
         render(view, 427, 240, 0, 0);

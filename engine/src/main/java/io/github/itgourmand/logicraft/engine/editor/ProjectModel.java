@@ -146,20 +146,29 @@ public final class ProjectModel {
     }
 
     public List<String> importFile(String fileStem, String xml) throws CircFormatException {
-        CircProject imported = CircFileReader.read(xml);
-        if (imported.circuits().isEmpty()) return List.of();
-        CircCircuit first = imported.mainCircuit();
+        return importFiles(fileStem, Map.of(ProjectFiles.MAIN, xml));
+    }
+
+    /**
+     * Adds the circuits of a file as modules: its main circuit under the file's name, then its other circuits and the
+     * library files it uses, as {@link io.github.itgourmand.logicraft.engine.project.CircuitFileImport} gathers them.
+     *
+     * @return the names of the new modules, the file's main circuit first; empty when the file holds no circuit
+     */
+    public List<String> importFiles(String fileStem, Map<String, String> xmlByModule) throws CircFormatException {
+        if (CircFileReader.read(xmlByModule.get(ProjectFiles.MAIN)).circuits().isEmpty()) return List.of();
+        ProjectFiles.Loaded imported = ProjectFiles.assemble(xmlByModule);
         Map<String, String> names = new LinkedHashMap<>();
         Set<String> taken = new java.util.HashSet<>(documents.keySet());
-        for (CircCircuit circuit : imported.circuits()) {
-            String base = ProjectFiles.cleanModuleName(circuit == first ? fileStem : circuit.name());
+        for (CircCircuit circuit : imported.project().circuits()) {
+            String base = circuit.name().equals(ProjectFiles.MAIN) ? ProjectFiles.cleanModuleName(fileStem) : circuit.name();
             String name = ProjectFiles.freeName(base == null ? "module" : base, taken);
             taken.add(name);
             names.put(circuit.name(), name);
         }
         CircProject context = assembled();
         List<CircCircuit> added = new ArrayList<>();
-        for (CircCircuit circuit : imported.circuits()) {
+        for (CircCircuit circuit : imported.project().circuits()) {
             List<CircComponent> components = new ArrayList<>();
             for (CircComponent component : circuit.components()) {
                 String target = component.isLocalSubcircuit() ? names.get(component.name()) : null;
@@ -168,12 +177,12 @@ public final class ProjectModel {
             CircCircuit renamed = new CircCircuit(names.get(circuit.name()), List.copyOf(components), circuit.wires(), circuit.customAppearance());
             added.add(renamed);
             context = withCircuit(context, renamed);
-            if (circuit.customAppearance() != null) originalXml.put(renamed.name(), CircFileWriter.keepOnlyCircuit(xml, circuit.name(), renamed.name()));
+            String original = imported.originalXml().get(circuit.name());
+            if (circuit.customAppearance() != null && original != null) {
+                originalXml.put(renamed.name(), CircFileWriter.keepOnlyCircuit(original, circuit.name(), renamed.name()));
+            }
         }
-        for (CircCircuit circuit : added) {
-            CircuitDocument document = CircuitDocument.forModule(context, circuit.name());
-            documents.put(circuit.name(), document);
-        }
+        for (CircCircuit circuit : added) documents.put(circuit.name(), CircuitDocument.forModule(context, circuit.name()));
         sortModules();
         structureVersion++;
         List<String> result = new ArrayList<>();

@@ -180,7 +180,7 @@ final class NetworkBuilder {
                 childPinWidths.put(childComponent.location(), pinAttributes.bitWidth("width", 1));
             }
         }
-        List<SubcircuitPortLayout.PlacedPort> placedPorts = SubcircuitPortLayout.portsFor(childPins, child.customAppearance(), subcircuit.facing());
+        List<SubcircuitPortLayout.PlacedPort> placedPorts = SubcircuitPortLayout.portsFor(childPins, child.customAppearance(), subcircuit.facing(), subcircuit.compactLength());
         List<PortSpec> ports = new ArrayList<>(placedPorts.size());
         for (SubcircuitPortLayout.PlacedPort placed : placedPorts) {
             ports.add(PortSpec.at(placed.offset(), childPinWidths.get(placed.childPinLocation())));

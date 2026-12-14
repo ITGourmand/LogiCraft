@@ -142,11 +142,11 @@ final class CircuitPainter {
         Box bounds = document.boundsOf(component);
         ComponentKind kind = ComponentPalette.kindOf(component);
         int ink = ghost ? EditorColors.GHOST : EditorColors.INK;
-        int paper = ghost ? 0x40FFFFFF : EditorColors.CANVAS;
+        int paper = ghost ? EditorColors.withAlpha(EditorColors.COMPONENT_FILL, 0x40) : EditorColors.COMPONENT_FILL;
         GridPoint origin = component.location();
         if (kind == null) {
             solid(bounds, paper);
-            outline(bounds, 1, ink);
+            outline(bounds, OUTLINE, ink);
             fittedText(fallbackName, bounds, ink);
             ports(document, component, ghost);
             return;

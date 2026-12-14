@@ -79,4 +79,9 @@ final class OffsetPainter implements Painter {
     public void tooltip(List<String> lines, int mouseX, int mouseY) {
         screen.tooltip(lines, mouseX + offsetX, mouseY + offsetY);
     }
+
+    @Override
+    public int realPixelsPerUnit() {
+        return screen.realPixelsPerUnit();
+    }
 }

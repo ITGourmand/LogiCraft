@@ -44,14 +44,15 @@ public final class CircuitLibrary {
         }
     }
 
-    public static String readImportFile(String fileName) throws IOException {
-        Path folder = importFolder();
-        Path file = folder.resolve(fileName).normalize();
-        if (!folder.equals(file.getParent()) || !fileName.toLowerCase(Locale.ROOT).endsWith(".circ")) {
-            throw new IOException("Only .circ files directly inside " + folder + " can be read");
+    /** A .circ file of the folder of imports or of one of its folders, from its path there, such as "library/adder.circ". */
+    public static String readImportFile(String relativePath) throws IOException {
+        Path folder = importFolder().toAbsolutePath().normalize();
+        Path file = folder.resolve(relativePath).normalize();
+        if (!file.startsWith(folder) || file.equals(folder) || !relativePath.toLowerCase(Locale.ROOT).endsWith(".circ")) {
+            throw new IOException("Only .circ files inside " + folder + " can be read");
         }
         if (!Files.isRegularFile(file)) throw new IOException("File not found: " + file);
-        if (Files.size(file) > CircFileReader.MAXIMUM_FILE_LENGTH) throw new IOException("File too large: " + fileName);
+        if (Files.size(file) > CircFileReader.MAXIMUM_FILE_LENGTH) throw new IOException("File too large: " + relativePath);
         return Files.readString(file, StandardCharsets.UTF_8);
     }
 

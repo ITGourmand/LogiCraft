@@ -8,11 +8,13 @@ import io.github.itgourmand.logicraft.network.EditorPayloads;
 import io.github.itgourmand.logicraft.registry.LogiCraftContent;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.bus.BusGroup;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.network.Channel;
 import net.minecraftforge.network.ChannelBuilder;
 import net.minecraftforge.registries.RegisterEvent;
@@ -27,6 +29,7 @@ public final class LogiCraftForge {
         });
         RegisterCommandsEvent.BUS.addListener(event -> LogiCraftCommands.register(event.getDispatcher()));
         ForgePlatformHelper.editorChannel = createEditorChannel();
+        if (FMLEnvironment.dist == Dist.CLIENT) LogiCraftForgeClient.registerSettingsScreen(context);
         LogiCraft.LOG.info("LogiCraft ready on Forge");
     }
 
